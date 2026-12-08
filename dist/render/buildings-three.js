@@ -244,6 +244,34 @@ export class BuildingRenderer{
       this.renderer.toneMapping=THREE.NoToneMapping;
     }catch{this.renderer=null;}
   }
+  async loadWorkshopDetail(building){
+    if(building.detailRequested)return;
+    building.detailRequested=true;
+    try{
+      const {GLTFLoader}=await import('../vendor/three/loaders/GLTFLoader.js');
+      const url=new URL('./cotton-workshop.glb',import.meta.url);
+      const {scene:model}=await new GLTFLoader().loadAsync(url.href);
+      // Fit the authored porch and roof to the existing workshop footprint.
+      model.scale.set(2.12,1.74,1.70);
+      model.position.set(building.origin.x,0,-building.origin.z-2.58);
+      model.visible=false;
+      model.userData=building.model.userData;
+      model.traverse(mesh=>{
+        if(mesh.material?.name==='Window glass')model.userData.palette.glass=mesh.material;
+      });
+      this.scene.remove(building.model);
+      this.scene.add(model);
+      building.model=model;
+      building.bounds.setFromObject(model);
+      const {min,max}=building.bounds;
+      building.corners=[];
+      for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z])
+        building.corners.push([x,-z,y]);
+      this.caches.delete('workshop');
+    }catch(error){
+      console.warn('Workshop detail could not be loaded.',error);
+    }
+  }
   turnSails(time){
     const mill=this.buildings.windmill,step=Math.floor(time*7)%48;
     if(!mill.sails||step===mill.step)return;
@@ -318,6 +346,7 @@ export class BuildingRenderer{
     const building=this.buildings[kind];if(!building)return null;
     const basis=view.basis(W,H),crop=buildingScreenBounds(building,project,basis,W,H);if(!crop)return null;
     this.initialise();this.appearance(building,options);this.roomLight.intensity=0;
+    if(kind==='workshop'&&this.renderer&&!this.lost&&!building.detailRequested)this.loadWorkshopDetail(building);
     c.save();if(options.shadow!==false)this.drawShadow(c,building,project,basis);
     let mode='three-mesh-canvas';
     if(this.renderer&&!this.lost){

@@ -1064,6 +1064,12 @@ function start(){
     Object.assign(player,{x:-4,z:50,tx:-4,tz:50});
     view.yaw=-.12;view.pitch=.18;view.zoom=1.08;
   }
+  if(spawn==='workshop'){
+    const {entrance}=CONFIG.workshop;
+    const x=entrance.x+2.8,z=entrance.z-2;
+    Object.assign(player,{x,z,tx:x,tz:z});
+    view.yaw=-.50;view.pitch=.30;view.zoom=1.5;
+  }
   if(spawn==='birch'){
     const x=-23,z=108;
     Object.assign(player,{x,z,tx:x,tz:z});
