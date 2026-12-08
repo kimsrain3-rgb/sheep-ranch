@@ -12,13 +12,17 @@ for(let i=0;i<directions.length;i++){
   assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],[1774,887]);
   assert.equal(data[25],6,'transparent RGBA sprite sheet');
 }
+for(const name of ['idle','roll']){
+  const data=readFileSync(new URL(`../dist/assets/harp-seal/${name}.png`,import.meta.url));
+  assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20),data[25]],[1774,887,6]);
+}
 assert.equal(harpSealDirection(-Math.PI/4,0),'back_left');
 assert.equal(harpSealDirection(Math.PI,0),'front');
 for(let frame=0;frame<6;frame++)assert.equal(harpSealFrame(frame*4,true),frame);
 assert.equal(harpSealFrame(24,true),0,'sixth frame wraps to first');
 assert.equal(harpSealFrame(17,false),0,'stopped seal rests on first frame');
 
-const context={save(){},beginPath(){},ellipse(){},fill(){},restore(){},drawImage(...args){this.draw=args;}};
+const context={save(){},beginPath(){},ellipse(){},fill(){},restore(){},translate(){},scale(){},drawImage(...args){this.draw=args;}};
 const point={x:210,y:280,s:100},pup={bearing:Math.PI/2,stride:12,moving:true};
 assert.equal(drawHarpSealSprite(context,point,pup,0),false,'old painting is used before images load');
 globalThis.Image=class{
@@ -31,5 +35,14 @@ assert.equal(drawHarpSealSprite(context,point,pup,0),true);
 assert.match(context.draw[0].url,/harp-seal\/right\.png$/);
 assert.deepEqual(context.draw.slice(1,5),[0,443.5,1774/3,443.5]);
 assert.equal(context.draw[7],140,'world scale sets the sprite width');
+pup.activity='roll';pup.actionTime=1.2;pup.actionDuration=2.4;
+assert.equal(drawHarpSealSprite(context,point,pup,0),true);
+assert.match(context.draw[0].url,/harp-seal\/roll\.png$/);
+assert.deepEqual(context.draw.slice(1,5),[0,443.5,1774/3,443.5]);
+pup.activity='sniff';pup.bearing=Math.PI;pup.actionTime=1;pup.actionDuration=2;
+assert.equal(drawHarpSealSprite(context,point,pup,0),true);
+assert.match(context.draw[0].url,/harp-seal\/idle\.png$/);
+assert.deepEqual(context.draw.slice(1,5),[1774/2,0,1774/4,443.5]);
+assert.ok(Math.abs(context.draw[7]-110)<.001);
 delete globalThis.Image;
-console.log('Harp seal sprite: eight directions, six-frame loop, transparent sheets, and vector fallback passed.');
+console.log('Harp seal sprite: eight directions, walking, resting, rolling, transparency and vector fallback passed.');
