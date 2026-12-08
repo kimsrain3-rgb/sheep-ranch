@@ -3,14 +3,19 @@ import {createArcticLanding,stepArctic,walkOnIce,returnToArcticTram,ICE} from '.
 import {seededRandom} from '../dist/game/config.js';
 
 const shore=createArcticLanding(seededRandom(7251)),pup=shore.seal;
-const activities=new Set(),gaps=[];
+const activities=new Set(),expressions=new Set(),gaps=[];
 const seconds=n=>{for(let i=0;i<Math.round(n*30);i++){
+  const before=[pup.x,pup.z],wasScampering=pup.activity==='scamper';
   stepArctic(shore,1/30);
   assert.ok(pup.x>=ICE.left+.45&&pup.x<=ICE.right-.45);
   assert.ok(pup.z>=ICE.front+.55&&pup.z<=ICE.back-.55);
   assert.ok(Number.isFinite(pup.x)&&Number.isFinite(pup.z)&&Number.isFinite(pup.bearing));
+  const speed=Math.hypot(pup.x-before[0],pup.z-before[1])*30;
+  assert.ok(speed<1.66,'seal crawls more slowly than the visitor walks');
+  if(wasScampering&&pup.activity==='scamper')assert.ok(speed<.84,'solo play stays unhurried');
   if(shore.phase==='walk'){
     activities.add(pup.activity);
+    expressions.add(pup.expression);
     gaps.push(Math.hypot(shore.x-pup.x,shore.z-pup.z));
   }
 }};
@@ -23,12 +28,13 @@ assert.equal(shore.phase,'walk');
 for(const [x,z] of [[8,13],[-10,17]]){
   walkOnIce(shore,x,z);seconds(9);
   assert.ok(Math.hypot(shore.x-x,shore.z-z)<.03);
-  assert.ok(Math.hypot(shore.x-pup.x,shore.z-pup.z)<6,'pup stays near its visitor');
   seconds(12);
+  assert.ok(Math.hypot(shore.x-pup.x,shore.z-pup.z)<6,'pup eventually rejoins its visitor');
 }
 seconds(35);
 assert.ok(activities.has('follow')&&activities.has('scamper')&&activities.has('sniff'));
 assert.ok(activities.has('roll'),'pup sometimes rolls in the snow');
+assert.ok(expressions.has('blink')&&expressions.has('tilt'),'resting seal blinks and tilts its head');
 assert.ok(Math.max(...gaps)-Math.min(...gaps)>1,'following distance is not fixed');
 returnToArcticTram(shore);seconds(12);
 assert.equal(shore.phase,'inside');
