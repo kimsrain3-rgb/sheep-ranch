@@ -1,7 +1,23 @@
+import {grassPatchArt} from './fir-grove.js?v=fox-color-75';
+import {generator} from '../game/fir-grove.js?v=fox-walk-1';
+
+const bend=z=>-3.8-6.2*Math.sin((z-46)/40*Math.PI)+.11*(z-46);
+const grassPatches=[];
+const random=generator(86179);
+for(let row=0;row<7;row++){
+  const start=48+row*.78,end=79.5-row*.28+1.1*Math.sin(row);
+  for(const side of [-1,1]){
+    for(let z=start+random();z<end;z+=.55+random()*1.25){
+      const x=bend(z)+row*2.18+.55+side*(.34+random()*.47);
+      grassPatches.push({x,z,width:.7+random()*.95,variant:Math.floor(random()*8)});
+    }
+  }
+}
+
 const bush=typeof Image==='undefined'?null:new Image();
 if(bush)bush.src=new URL('./cotton-bush.png',import.meta.url).href;
 export function addCottonField(layers,c,project,path){
-  const bend=z=>-3.8-6.2*Math.sin((z-46)/40*Math.PI)+.11*(z-46);
+
   function strip(first,last,edges,color){
     const sides=[[],[]];
     for(let z=first;z<=last;z+=.5){
@@ -18,6 +34,15 @@ export function addCottonField(layers,c,project,path){
       const x=center(z)+.18*Math.sin(i*2.1+row),h=1.42+.32*Math.sin(i*5.1+row);
       layers.push({x,z,draw:()=>{const p=project(x,z);if(p&&bush?.naturalWidth)c.drawImage(bush,p.x-p.s*h*.69,p.y-p.s*h,p.s*h*1.38,p.s*h);}});
     }
+  }
+  for(const patch of grassPatches){
+    const p=project(patch.x,patch.z);
+    if(!p)continue;
+    const width=p.s*patch.width,height=width*.36;
+    if(width<2||p.x+width<0||p.x-width>c.canvas.width||p.y+height<0||p.y-height>c.canvas.height)continue;
+    layers.push({x:patch.x,z:patch.z,projected:p,groundCover:true,draw:()=>{
+      c.drawImage(grassPatchArt(patch.variant),p.x-width/2,p.y-height*.72,width,height);
+    }});
   }
   for(let z=49;z<78;z+=3.7){
     const x=bend(z)-.25;

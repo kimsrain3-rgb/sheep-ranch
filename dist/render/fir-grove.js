@@ -356,6 +356,9 @@ function paintGrassPatch(variant){
   }
   return art;
 }
+export function grassPatchArt(variant){
+  return grassArt[variant]??=paintGrassPatch(variant);
+}
 function addGrassCarpet(layers,c,project,w,h){
   for(const row of grassRows){
     for(const patch of row){
@@ -364,7 +367,7 @@ function addGrassCarpet(layers,c,project,w,h){
       const width=patch.width*p.s,height=width*.28;
       if(p.x+width/2<0||p.x-width/2>w||p.y+height*.35<0||p.y-height*.65>h)continue;
       layers.push({x:patch.x,z:patch.z,projected:p,groundCover:true,cover:{halfWidth:patch.width/2,above:.55,below:.4},draw:()=>{
-        const art=grassArt[patch.variant]??=paintGrassPatch(patch.variant);
+        const art=grassPatchArt(patch.variant);
         c.drawImage(art,p.x-width/2,p.y-height*.65,width,height);
       }});
     }
