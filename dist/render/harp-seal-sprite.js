@@ -13,11 +13,20 @@ export function harpSealDirection(bearing,yaw){
   return DIRECTIONS[index];
 }
 
-// The existing seal stride advances by seven radians per world unit.
-// Six frames per 24 stride units give roughly the reviewed 175 ms cadence
-// while the seal is following at its ordinary speed.
+// A complete crawl uses six poses. Hold each pose across enough ground travel
+// for the flippers to read as slow hauling on snow instead of swimming.
 export function harpSealFrame(stride,moving){
   return moving?Math.floor(Math.max(0,stride)/4)%FRAME_COUNT:0;
+}
+export function harpSealIdleFrame(pup,direction){
+  const age=pup.expressionAge||0;
+  if(direction!=='front'){
+    if(pup.expression==='tilt')return age<.2?4:age<.8?5:7;
+    return 4;
+  }
+  if(pup.expression==='blink')return age<.1||age>.32?0:1;
+  if(pup.expression==='tilt')return age<.2?0:age<.85?2:3;
+  return 0;
 }
 
 function loadImages(){
@@ -37,7 +46,7 @@ export function drawHarpSealSprite(c,p,pup,yaw){
   loadImages();
   const direction=harpSealDirection(pup.bearing,yaw);
   const rolling=pup.activity==='roll';
-  const resting=pup.activity==='sniff'&&
+  const resting=!pup.moving&&pup.activity!=='roll'&&
     ['front','front_right','front_left'].includes(direction);
   const special=rolling?'roll':resting?'idle':null;
   const ready=image=>image?.complete&&image.naturalWidth;
@@ -50,10 +59,10 @@ export function drawHarpSealSprite(c,p,pup,yaw){
   const cellHeight=image.naturalHeight/SHEET_ROWS;
   const progress=Math.min(.999,(pup.actionTime||0)/(pup.actionDuration||1));
   const frame=usingRoll?Math.floor(progress*FRAME_COUNT):usingIdle?
-    (direction==='front'?0:4)+Math.floor(progress*4):
+    harpSealIdleFrame(pup,direction):
     harpSealFrame(pup.stride,pup.moving);
   const column=frame%columns,row=Math.floor(frame/columns);
-  const width=(usingIdle?1.1:1.4)*p.s,height=width*cellHeight/cellWidth;
+  const width=(usingIdle?1.3:1.4)*p.s,height=width*cellHeight/cellWidth;
   const flipped=(usingIdle&&direction==='front_left')||
     (usingRoll&&Math.sin(pup.bearing-yaw)>0);
   const side=Math.abs(Math.sin(pup.bearing-yaw));

@@ -13,8 +13,10 @@ export function createArcticLanding(random=Math.random){
   return {phase:'approach',x:-2.55,z:.8,height:.797,clock:0,step:0,yaw:2.90,pitch:.18,
     headingX:0,headingZ:1,walking:false,goal:null,view:new BarnInteriorView(),
     seal:{x:-.85,z:4.75,bearing:-2.1,stride:0,moving:false,activity:'waiting',
-      actionTime:0,actionDuration:0,decision:4+random()*2,rollAge:0,target:null,
-      lag:1.35+random()*.6,side:(random()-.5)*1.5,speed:2.5+random()*.45,random}};
+      actionTime:0,actionDuration:0,decision:5+random()*3,rollAge:0,target:null,
+      lag:1.35+random()*.6,side:(random()-.5)*1.5,speed:.9+random()*.25,
+      expression:'neutral',expressionAge:0,expressionDuration:0,
+      expressionDelay:1.2+random()*2.2,wasMoving:false,random}};
 }
 export function arcticCamera(s,w,h){
   const v=s.view,free=s.phase==='walk'||s.phase==='toTram';
@@ -52,6 +54,7 @@ export function returnToArcticTram(s){
 export function stepArctic(s,dt){
   s.clock+=dt;
   stepSeal(s,dt);
+  stepSealExpression(s.seal,dt);
   s.walking=false;
   if(s.phase==='disembark'){
     s.step=Math.min(2,s.step+dt);
@@ -97,29 +100,32 @@ function moveSeal(pup,tx,tz,dt,speed,stop=.16,visitor=null){
   const moved=Math.hypot(x-pup.x,z-pup.z);
   if(moved<.0001)return;
   const angle=Math.atan2(x-pup.x,z-pup.z)-pup.bearing;
-  pup.bearing+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*7);
-  pup.x=x;pup.z=z;pup.stride+=moved*7;pup.moving=true;
+  pup.bearing+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*3.5);
+  pup.x=x;pup.z=z;pup.stride+=moved*5.2;pup.moving=true;
 }
 function resumeSeal(pup){
   pup.activity='follow';pup.target=null;pup.actionTime=0;
   pup.lag=1.35+pup.random()*.6;
   pup.side=(pup.random()-.5)*1.5;
-  pup.speed=2.5+pup.random()*.45;
+  pup.speed=.9+pup.random()*.25;
 }
 function startSealPlay(pup,s,distance){
   const choice=pup.random();
-  pup.decision=4+pup.random()*5;
+  pup.decision=5+pup.random()*5;
   pup.actionTime=0;
   const room=pup.x>ICE.left+1.5&&pup.x<ICE.right-1.5&&
     pup.z>ICE.front+1.5&&pup.z<ICE.back-1.5;
   if(room&&distance>1.8&&(choice<.28||pup.rollAge>20)){
-    pup.activity='roll';pup.actionDuration=2.4;pup.rollAge=0;return;
+    pup.activity='roll';pup.actionDuration=3.6;pup.rollAge=0;return;
   }
   if(choice<.82||distance<1.8){
-    pup.activity='scamper';pup.actionDuration=2.5+pup.random()*1.6;
+    pup.activity='scamper';pup.actionDuration=3.5+pup.random()*2;
     const away=Math.atan2(pup.x-s.x,pup.z-s.z);
-    const angle=distance<3.2?away+(pup.random()-.5)*1.5:pup.random()*Math.PI*2;
-    const radius=1.4+pup.random()*1.8;
+    const ahead=Math.atan2(s.headingX,s.headingZ);
+    const angle=distance<3.2?
+      (pup.random()<.45?ahead:away)+(pup.random()-.5)*1.5:
+      pup.random()*Math.PI*2;
+    const radius=.9+pup.random()*1.25;
     let x=clamp(pup.x+Math.sin(angle)*radius,sealBounds.left,sealBounds.right);
     let z=clamp(pup.z+Math.cos(angle)*radius,sealBounds.front,sealBounds.back);
     if(Math.hypot(x-pup.x,z-pup.z)<.5){
@@ -128,7 +134,26 @@ function startSealPlay(pup,s,distance){
     }
     pup.target={x,z};return;
   }
-  pup.activity='sniff';pup.actionDuration=1.4+pup.random()*1.3;
+  pup.activity='sniff';pup.actionDuration=2.5+pup.random()*1.8;
+}
+function stepSealExpression(pup,dt){
+  if(pup.activity==='roll'||pup.moving){
+    if(!pup.wasMoving)pup.expressionDelay=1.2+pup.random()*2.4;
+    pup.expression='neutral';pup.expressionAge=0;pup.wasMoving=pup.moving;
+    return;
+  }
+  pup.wasMoving=false;
+  if(pup.expression!=='neutral'){
+    pup.expressionAge+=dt;
+    if(pup.expressionAge>=pup.expressionDuration){
+      pup.expression='neutral';pup.expressionAge=0;
+      pup.expressionDelay=1.8+pup.random()*3;
+    }
+  }else if((pup.expressionDelay-=dt)<=0){
+    pup.expression=pup.random()<.55?'blink':'tilt';
+    pup.expressionAge=0;
+    pup.expressionDuration=pup.expression==='blink'?.42:1.15;
+  }
 }
 // The pup alternates between following its visitor and short activities on safe ice.
 function stepSeal(s,dt){
@@ -145,15 +170,17 @@ function stepSeal(s,dt){
     resumeSeal(pup);
   }else if(pup.activity==='sniff'){
     pup.actionTime+=dt;
+    const angle=Math.atan2(s.x-pup.x,s.z-pup.z)-pup.bearing;
+    pup.bearing+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*1.2);
     if(distance<5.5&&pup.actionTime<pup.actionDuration)return;
     resumeSeal(pup);
   }else if(pup.activity==='scamper'){
     pup.actionTime+=dt;
     if(distance>6||pup.actionTime>=pup.actionDuration)resumeSeal(pup);
     else{
-      moveSeal(pup,pup.target.x,pup.target.z,dt,1.7+pup.speed*.2,.16,s);
+      moveSeal(pup,pup.target.x,pup.target.z,dt,.68+pup.speed*.12,.16,s);
       if(pup.moving)return;
-      pup.activity='sniff';pup.actionTime=0;pup.actionDuration=.9+pup.random()*1.2;
+      pup.activity='sniff';pup.actionTime=0;pup.actionDuration=2.2+pup.random()*1.6;
       return;
     }
   }
@@ -166,7 +193,7 @@ function stepSeal(s,dt){
   // stopping at one exact radius. The shore bounds still keep the pup dry.
   const tx=clamp(s.x-s.headingX*pup.lag+s.headingZ*pup.side,sealBounds.left,sealBounds.right);
   const tz=clamp(s.z-s.headingZ*pup.lag-s.headingX*pup.side,sealBounds.front,sealBounds.back);
-  moveSeal(pup,tx,tz,dt,pup.speed+Math.min(1,Math.max(0,distance-3)*.32),.19,s);
+  moveSeal(pup,tx,tz,dt,pup.speed+Math.min(.5,Math.max(0,distance-4)*.08),.19,s);
 }
 export function turnOnIce(s,dx,dy){
   if(s.phase!=='walk')return;
