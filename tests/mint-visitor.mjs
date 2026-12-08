@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 
 globalThis.Image = class {
   naturalWidth=1280;
@@ -6,6 +7,8 @@ globalThis.Image = class {
   complete=true;
   set src(value){
     this.url=value;
+    if(value.includes('/mint-walk/')){this.naturalWidth=1536;this.naturalHeight=1024;}
+    if(value.includes('/mint-idle/')){this.naturalWidth=1024;this.naturalHeight=1536;}
   }
   get src(){return this.url;}
 };
@@ -29,49 +32,68 @@ function render(options){
 for(let index=0;index<8;index++){
   const yaw=index*Math.PI/4;
   const pose=visitorPose(0,-1,yaw);
+  const source={front:'front','front-right':'front_right',right:'right','back-right':'back_right',back:'back','back-left':'back_right',left:'right','front-left':'front_right'}[pose];
+  const filename=`${source}-redraw.png`;
   const idle=render({pose});
-  assert.deepEqual(idle.map(row=>row.slice(1,3)),[[index*160,5*232]]);
+  assert.equal(idle.length,0,'all idle directions use complete paintings');
+  if(pose==='front'){
+    const sprite=draws.find(d=>d[0]==='front-redraw.png');
+    assert.ok(sprite,'front idle sprite is drawn');
+    assert.ok(Math.abs(sprite[2]+1259*sprite[4]/1536)<.01,'new idle boots stay at the ground pivot');
+  }else{
+    const sprite=draws.find(d=>d[0]===filename);
+    assert.ok(sprite,`${pose} idle uses matching new walking art`);
+    assert.deepEqual(sprite.slice(1,5),[0,0,512,512]);
+  }
   assert.equal(draws.filter(d=>d[0]==='mint-items.webp').length,2);
-  const idleScale=scales.slice(0,2);
   const layers=render({pose,time:.21,walking:true});
-  assert.equal(layers.length,pose==='right'||pose==='back-right'||pose==='back-left'||pose==='left'?4:5,
-    'walking uses the original head, two boots and painted sleeves');
-  assert.ok(layers.some(row=>row[1]===index*160 && row[2]===0),
-    'walking keeps the same directional painted head');
-  assert.deepEqual(scales.slice(0,2),idleScale,
-    'walking and stopping share the same size and ground pivot');
-  assert.equal(draws.filter(d=>d[0]?.endsWith('.png')&&d[0]!=='mint-petting-sleeves.png').length,0,
-    'walking does not show the differently colored generated sheet');
+  assert.equal(layers.length,0,'walking uses complete cels rather than cutout limbs');
+  const sprite=draws.find(d=>d[0]===filename);
+  assert.ok(sprite,`${pose} walking sheet is selected`);
+  assert.deepEqual(sprite.slice(1,5),[512,0,512,512]);
+  const bottom={front:475,front_right:489,right:489,back_right:486,back:483}[source];
+  assert.ok(Math.abs(sprite[6]+sprite[8]*bottom/512-200)<3,
+    'every walking view keeps its boots on the ground');
+  if(pose==='front'){
+    const walkHeight=460*sprite[8]/512;
+    const still=render({pose});
+    const stillSprite=draws.find(d=>d[0]==='front-redraw.png');
+    assert.equal(still.length,0);
+    const idleHeight=1060*stillSprite[4]/1536;
+    assert.ok(Math.abs(walkHeight-idleHeight)<2,'approved front cels match the new idle height');
+  }
   assert.equal(draws.filter(d=>d[0]==='mint-items.webp').length,2,'hat and bag remain visible');
+  const data=readFileSync(new URL(`../dist/assets/mint-walk/${filename}`,import.meta.url));
+  assert.equal(data.toString('hex',0,8),'89504e470d0a1a0a');
+  assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20),data[25]],[1536,1024,6]);
 }
 assert.equal(mintWalkFrame(0),0);
 assert.equal(mintWalkFrame(1/1.15),0,'the six-frame walk loops at the original gait speed');
 assert.equal(mintWalkFrame(2/(1.15*6)),2);
-const gaitPoses=new Set();
 for(let frame=0;frame<6;frame++){
-  render({pose:'front-right',time:(frame+.1)/(1.15*6),walking:true});
-  gaitPoses.add(rotations.map(n=>n.toFixed(4)).join(','));
+  render({pose:'front',time:(frame+.1)/(1.15*6),walking:true});
+  const sprite=draws.find(d=>d[0]==='front-redraw.png');
+  assert.deepEqual(sprite.slice(1,3),[(frame%3)*512,Math.floor(frame/3)*512]);
 }
-assert.equal(gaitPoses.size,6,'six gait poses have distinct limb and body angles');
 assert.ok(render({pose:'front',walking:true,petting:true,lambSize:1}).length>=3,
   'petting keeps the original layered arms and legs');
 const glance=render({pose:'front',time:3.2});
-assert.equal(glance.length,2,'head moves separately from planted feet');
+assert.equal(glance.length,0,'front idle keeps the approved complete painted body while glancing');
+assert.ok(draws.some(d=>d[0]==='front-redraw.png'));
 const blink=render({pose:'front',time:2.6});
-assert.equal(blink.length,4,'cover both open eyes before drawing the two closed lids');
+assert.equal(blink.length,0,'blink keeps the approved complete painted body');
 const seatedOpen=render({pose:'front',seated:true,seatedIdleTime:0});
 const seatedBlink=render({pose:'front',seated:true,seatedIdleTime:1.15});
 assert.deepEqual(seatedBlink.slice(0,2),seatedOpen.slice(0,2),'passenger legs stay seated');
 assert.ok(seatedBlink.length>seatedOpen.length,'passenger eyelids are drawn');
-for(const seated of [false,true]){
+for(const seated of [true]){
   const calls=render({pose:'front',time:10.2,seated,seatedIdleTime:10.2});
   const row=(seated?0:5)*232;
   assert.ok(calls.some(d=>d[1]===7*160&&d[2]===row&&d[4]===103),'left head ends at its own neckline');
   assert.ok(calls.some(d=>d[1]===0&&d[2]===row+111),'front body begins at the collar');
 }
 const rearGlance=render({pose:'back',time:3.2});
-assert.equal(rearGlance[0][1],4*160);
-assert.equal(rearGlance[1][1],6*160,'the back-facing visitor turns far enough to show a profile');
+assert.equal(rearGlance.length,0,'rear idle keeps the same finished full-body style');
 for(const action of [{seated:true},{milking:true},{petting:true,lambSize:.33}])assert.ok(render({pose:'right',...action}).length>=3);
 // The pet overlay must use the hand painted into the cuff, including when
 // kneeling. Its long axis points toward the wool and stays below the face.

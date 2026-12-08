@@ -18,13 +18,100 @@ function loadArt(file, version = 'ink-2') {
 const art = loadArt('mint-avatar.webp');
 const items = loadArt('mint-items.webp');
 const petSleeves = loadArt('mint-petting-sleeves.png', 'hand-edge-1');
+const frontIdleArt=loadArt('../assets/mint-idle/front-redraw.png','front-redraw-1');
 const paintedEyes=[[[59,81],[110,81]],[[86,81],[122,79]],[[123,74]],[],[],[],[[40,70]],[[43,74],[79,76]]];
 const pixelScale=.0091;
 const crouchDrop=62;
-const WALK_FRAMES=6;
+const WALK_CELLS=3,WALK_FRAMES=6,WALK_CELL=512;
+const walkHeight={front:458,front_right:461,right:469,back_right:458,back:456};
+const frontIdleScale=232*pixelScale/1060;
+const walkArt=new Map();
+const walkMetrics={
+  front:{center:[286.5,255,225,286,254.5,224.5],bottom:[475,475,474,479,480,479]},
+  front_right:{center:[254,223.5,220,255,224,222],bottom:[491,489,491,487,492,491]},
+  right:{center:[243.5,243.5,244,247,243.5,244],bottom:[493,489,495,493,493,492]},
+  back_right:{center:[250,237.5,228,252.5,237.5,229.5],bottom:[487,486,488,485,489,489]},
+  back:{center:[258.5,258,257.5,258.5,258.5,258.5],bottom:[476,483,483,486,482,480]}
+};
+const walkSource={front:'front',front_right:'front_right',right:'right',back_right:'back_right',back:'back',back_left:'back_right',left:'right',front_left:'front_right'};
 
 export function mintWalkFrame(time){
   return Math.floor(Math.max(0,time)*WALK_CYCLES_PER_SECOND*WALK_FRAMES)%WALK_FRAMES;
+}
+function drawMintAccessories(c,p,{pose,appearance,label,time=0,walking=false}){
+  if(!appearance.hat&&!appearance.bag&&!label)return;
+  const view=directions.indexOf(pose),side=Math.sin(view*Math.PI/4);
+  c.save();c.translate(p.x,p.y);c.scale(p.s*pixelScale,p.s*pixelScale);c.translate(-80,-224);
+  if(appearance.hat&&items?.naturalWidth){
+    c.save();if(side>0){c.translate(160,0);c.scale(-1,1);}
+    c.drawImage(items,0,0,237,155,6,-42,148,91);c.restore();
+  }
+  if(appearance.bag&&items?.naturalWidth){
+    const armSet=sleeves[view],index=armSet.length===1||view===7?0:1;
+    const [x,y,hx,hy]=armSet[index];
+    const wave=walking?Math.sin(time*Math.PI*2*WALK_CYCLES_PER_SECOND):0;
+    c.save();c.translate(x,y);c.rotate((index===0?1:-1)*wave*(side*.37+.045));c.translate(-x,-y);
+    c.drawImage(items,0,160,90,81,hx-15,hy-3,32,29);c.restore();
+  }
+  if(label){
+    const y=appearance.hat?-65:-23;
+    c.fillStyle='#344a38c9';c.beginPath();c.roundRect(56,y,48,24,5);c.fill();
+    c.fillStyle='#fff8e6';c.textAlign='center';c.font='17px sans-serif';c.fillText('나',80,y+18);
+  }
+  c.restore();
+}
+function drawMintWalk(c,p,{pose,time,appearance,label,frameOverride,idle}){
+  const key=pose.replaceAll('-','_'),source=walkSource[key],metrics=walkMetrics[source];
+  if(!metrics||typeof Image==='undefined')return false;
+  let image=walkArt.get(source);
+  if(!image){
+    image=loadArt(`../assets/mint-walk/${source}-redraw.png`,'walk-redraw-all-1');
+    walkArt.set(source,image);
+  }
+  if(!image?.complete||image.naturalWidth!==WALK_CELL*WALK_CELLS)return false;
+  const frame=frameOverride??mintWalkFrame(time),unit=232*pixelScale/walkHeight[source]*p.s;
+  const center=Array.isArray(metrics.center)?metrics.center[frame]:metrics.center;
+  c.save();
+  c.fillStyle='#2e482d30';c.beginPath();c.ellipse(p.x,p.y+.025*p.s,.46*p.s,.11*p.s,0,0,Math.PI*2);c.fill();
+  c.save();
+  if(frameOverride!==undefined&&idle?.turn){c.translate(p.x,p.y);c.rotate(idle.turn*.02);c.translate(-p.x,-p.y);}
+  if(source!==key){c.translate(2*p.x,0);c.scale(-1,1);}
+  c.drawImage(image,(frame%WALK_CELLS)*WALK_CELL,Math.floor(frame/WALK_CELLS)*WALK_CELL,
+    WALK_CELL,WALK_CELL,p.x-center*unit,p.y-metrics.bottom[frame]*unit,WALK_CELL*unit,WALK_CELL*unit);
+  if(frameOverride!==undefined&&idle?.blink>.65){
+    const eyes={front_right:[[289,171],[354,171]],right:[[333,167]]}[source]||[];
+    for(const [ex,ey] of eyes){
+      const x=p.x+(ex-center)*unit,y=p.y+(ey-metrics.bottom[frame])*unit;
+      c.fillStyle='#f2e6d8';c.beginPath();c.ellipse(x,y,6*unit,8*unit,0,0,Math.PI*2);c.fill();
+      c.strokeStyle='#614637';c.lineWidth=2.5*unit;c.lineCap='round';
+      c.beginPath();c.moveTo(x-5*unit,y);c.quadraticCurveTo(x,y+3*unit,x+5*unit,y);c.stroke();
+    }
+  }
+  c.restore();
+  drawMintAccessories(c,p,{pose,appearance,label,time,walking:frameOverride===undefined});
+  c.restore();
+  return true;
+}
+function drawMintFrontIdle(c,p,{appearance,label,idle}){
+  if(!frontIdleArt?.complete||frontIdleArt.naturalWidth!==1024)return false;
+  const unit=frontIdleScale*p.s;
+  c.save();
+  c.fillStyle='#2e482d30';c.beginPath();c.ellipse(p.x,p.y+.025*p.s,.46*p.s,.11*p.s,0,0,Math.PI*2);c.fill();
+  c.translate(p.x,p.y);
+  if(idle?.turn){c.rotate(idle.turn*.018);}
+  c.drawImage(frontIdleArt,-513.5*unit,-1259*unit,1024*unit,1536*unit);
+  if(idle?.blink>.01){
+    const y=(550-1259)*unit;
+    for(const x of [410,614]){
+      const px=(x-513.5)*unit;
+      c.fillStyle='#f4e7d9';c.beginPath();c.ellipse(px,y,10*unit,13*unit,0,0,Math.PI*2);c.fill();
+      c.strokeStyle='#634537';c.lineWidth=3*unit;c.lineCap='round';
+      c.beginPath();c.moveTo(px-8*unit,y);c.quadraticCurveTo(px,y+5*unit,px+8*unit,y);c.stroke();
+    }
+  }
+  c.restore();
+  drawMintAccessories(c,p,{pose:'front',appearance,label});
+  return true;
 }
 
 // Transform the painted shoulder and the torso around the same point at the hip.
@@ -71,12 +158,16 @@ export function drawMintPetSleeve(ctx,feet,animalPoint,animal,time) {
 }
 export function mintArtReady() { return !!art?.naturalWidth; }
 export function onMintArtLoaded(redraw) {
-  for (const img of [art,items]) {
+  for (const img of [art,items,frontIdleArt]) {
     if (img && !img.complete) img.addEventListener('load',redraw,{once:true});
   }
 }
 export function drawMintVisitor(c,p,{pose,walking,time,seated,feeding,reaching,petting,milking,lambSize,appearance,label,idle}) {
   if (!p) return false;
+  if(walking&&!seated&&!feeding&&!reaching&&!petting&&!milking&&
+    drawMintWalk(c,p,{pose,time,appearance,label}))return true;
+  if(!walking&&!seated&&!feeding&&!reaching&&!petting&&!milking&&pose!=='front'&&
+    drawMintWalk(c,p,{pose,time,appearance,label,frameOverride:0,idle}))return true;
   if (!mintArtReady()) return false;
   const view = Math.max(0,directions.indexOf(pose));
   const side = Math.sin(view*Math.PI/4);
@@ -88,6 +179,7 @@ export function drawMintVisitor(c,p,{pose,walking,time,seated,feeding,reaching,p
   const kneeling = milking || (petting && lambSize<.5);
   const compact = kneeling || seated;
   const holdingStill = !walking && !compact && !petting && !feeding && !reaching;
+  if(holdingStill&&pose==='front'&&drawMintFrontIdle(c,p,{appearance,label,idle}))return true;
   const armSet = sleeves[view];
   const handIndex = armSet.length===1 || view===7 ? 0 : 1;
   const layer = row => c.drawImage(art,view*160,row*232,160,232,0,0,160,232);
