@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 
 globalThis.Image = class {
   naturalWidth=1280;
+  naturalHeight=1392;
   complete=true;
+  set src(value){
+    this.url=value;
+    if(value.includes('/mint-walk/')){
+      this.naturalWidth=1536;this.naturalHeight=1024;
+    }
+  }
+  get src(){return this.url;}
 };
 const {drawVisitor,visitorPose}=await import('../dist/visitor.js');
+const {mintWalkFrame}=await import('../dist/render/mint-visitor.js');
 const {currentAppearance,applyAppearance}=await import('../dist/game/visitor-appearance.js');
 const storage=new Map();
 globalThis.localStorage={setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)};
@@ -26,13 +36,23 @@ for(let index=0;index<8;index++){
   assert.deepEqual(idle.map(row=>row.slice(1,3)),[[index*160,5*232]]);
   assert.equal(draws.filter(d=>d[0]==='mint-items.webp').length,2);
   const layers=render({pose,time:.21,walking:true});
-  assert.deepEqual(layers.slice(0,3).map(d=>d.slice(1,3)),[[index*160,232],[index*160,464],[index*160,0]]);
-  if(index===2){
-    const a=rotations.slice(0,2);
-    render({pose,time:.21+.5/1.15,walking:true});
-    assert.ok(a[0]*a[1]<0 && a[0]*rotations[0]<0 && a[1]*rotations[1]<0);
-  }
+  assert.equal(layers.length,0,'normal walking uses the six-frame sheet');
+  const sprite=draws.find(d=>d[0]===`${pose.replaceAll('-','_')}.png`);
+  assert.ok(sprite,`${pose} sprite is selected`);
+  assert.deepEqual(sprite.slice(1,5),[512,0,512,512]);
+  assert.ok(Math.abs(sprite[6]+sprite[8]*([488,488,480,486,482,485,483,483][index]/512)-200)<3,
+    'each direction keeps its boots near the projected ground point');
+  assert.equal(draws.filter(d=>d[0]==='mint-items.webp').length,2,'hat and bag remain visible');
+  const data=readFileSync(new URL(`../dist/assets/mint-walk/${pose.replaceAll('-','_')}.png`,import.meta.url));
+  assert.equal(data.toString('hex',0,8),'89504e470d0a1a0a');
+  assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20),data[25]],[1536,1024,6],
+    'each direction has six transparent 512px cuts');
 }
+assert.equal(mintWalkFrame(0),0);
+assert.equal(mintWalkFrame(1/1.15),0,'the six-frame walk loops at the original gait speed');
+assert.equal(mintWalkFrame(2/(1.15*6)),2);
+assert.ok(render({pose:'front',walking:true,petting:true,lambSize:1}).length>=3,
+  'petting keeps the original layered arms and legs');
 const glance=render({pose:'front',time:3.2});
 assert.equal(glance.length,2,'head moves separately from planted feet');
 const blink=render({pose:'front',time:2.6});
@@ -105,4 +125,4 @@ ctx.transform=(sx,b,c,sy,x,y)=>{hip={x,y,sx,sy};};
 const surface=()=>({clientWidth:390,clientHeight:844,dataset:{},getContext:()=>ctx});
 drawTramRide(surface(),surface(),'북극',.1,.36,.02);
 assert.ok(hip.x-.66*hip.sx>0 && hip.x+.66*hip.sx<390,'portrait cabin frames the bob on the bench');
-console.log('Eight camera-relative painted views, alternating feet, care poses and saved accessories passed.');
+console.log('Eight camera-relative painted views, six-frame walking, care poses and saved accessories passed.');
