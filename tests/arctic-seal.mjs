@@ -44,3 +44,28 @@ const next=createArcticLanding();
 assert.notEqual(next.seal,pup);
 assert.deepEqual([next.seal.x,next.seal.z],start);
 console.log('Harp seal waits, follows at varied distances, explores, sniffs, rolls, stays ashore on return, and resets per visit.');
+
+for(const [x,z] of [[0,12],[ICE.left,ICE.back],[ICE.right,ICE.front],[0,1.3]]){
+  const scene=createArcticLanding(seededRandom(14));
+  Object.assign(scene,{phase:'walk',x,z});
+  const seal=scene.seal;
+  Object.assign(seal,{activity:'sniff',actionDuration:60,x:Math.min(13.5,x+1.9),z:Math.max(4.3,Math.min(21.4,z))});
+  let still=0,longest=0;
+  const poses=new Set();
+  for(let frame=0;frame<1800;frame++){
+    stepArctic(scene,1/30);
+    if(frame<152)continue;
+    poses.add(seal.activity);
+    still=seal.moving?0:still+1/30;
+    longest=Math.max(longest,still);
+    assert.ok(onIce(seal));
+  }
+  assert.ok(longest<5,'extended idle at '+[x,z]+': '+longest);
+  assert.ok(['scamper','sniff','roll'].every(p=>poses.has(p)));
+  walkOnIce(scene,0,12);
+  stepArctic(scene,1/30);
+  assert.equal(seal.stillTime,0);
+}
+function onIce(seal){
+  return seal.x>=ICE.left+.45&&seal.x<=ICE.right-.45&&seal.z>=ICE.front+.55&&seal.z<=ICE.back-.55;
+}

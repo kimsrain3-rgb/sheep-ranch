@@ -13,6 +13,7 @@ export function createArcticLanding(random=Math.random){
   return {phase:'approach',x:-2.55,z:.8,height:.797,clock:0,step:0,yaw:2.90,pitch:.18,
     headingX:0,headingZ:1,walking:false,goal:null,view:new BarnInteriorView(),
     seal:{x:-.85,z:4.75,bearing:-2.1,stride:0,moving:false,activity:'waiting',
+      stillTime:0,circleTime:0,circlePause:0,circleDirection:1,circlePose:0,
       actionTime:0,actionDuration:0,decision:5+random()*3,rollAge:0,target:null,
       lag:1.35+random()*.6,side:(random()-.5)*1.5,speed:.9+random()*.25,
       expression:'neutral',expressionAge:0,expressionDuration:0,
@@ -155,10 +156,65 @@ function stepSealExpression(pup,dt){
     pup.expressionDuration=pup.expression==='blink'?.42:1.15;
   }
 }
+// Trace the safe portion of a circle; reverse direction at the ice edge.
+function circleVisitor(pup,s,dt){
+  const dx=pup.x-s.x,dz=pup.z-s.z;
+  const angle=Math.atan2(dx,dz), radius=Math.max(2.35,sealBounds.front-s.z+1);
+  if(pup.circlePause>0){
+    pup.actionTime+=dt;
+    pup.circlePause-=dt;
+    if(pup.circlePause>0)return;
+  }
+  pup.activity='scamper';
+  for(let attempt=0;attempt<2;attempt++){
+    const next=angle+pup.circleDirection*.38;
+    const x=s.x+radius*Math.sin(next),z=s.z+radius*Math.cos(next);
+    if(!onSurface(x,z,sealBounds)){
+      pup.circleDirection*=-1;
+      continue;
+    }
+    moveSeal(pup,x,z,dt,.8,.02,s);
+    if(pup.moving)break;
+    pup.circleDirection*=-1;
+  }
+  // From outside the arc, approach its nearest reachable point on safe ice.
+  if(!pup.moving){
+    let nearest=Infinity,target=null;
+    for(let i=0;i<32;i++){
+      const a=i*Math.PI/16;
+      const x=s.x+radius*Math.sin(a),z=s.z+radius*Math.cos(a);
+      const gap=Math.hypot(x-pup.x,z-pup.z);
+      if(onSurface(x,z,sealBounds)&&gap<nearest){
+        nearest=gap;target={x,z};
+      }
+    }
+    if(target)moveSeal(pup,target.x,target.z,dt,.8,.01,s);
+  }
+  if(pup.moving)pup.circleTime+=dt;
+  if(pup.circleTime>=3.2&&Math.hypot(dx,dz)<radius+1){
+    pup.circleTime=0;pup.actionTime=0;
+    pup.activity=pup.circlePose===1?'roll':'sniff';
+    pup.actionDuration=pup.activity==='roll'?3.6:1.4;
+    pup.circlePause=pup.actionDuration;
+    if(pup.activity==='sniff'){
+      pup.expression=pup.circlePose===0?'blink':'tilt';
+      pup.expressionAge=0;pup.expressionDuration=pup.circlePose===0?.42:1.15;
+      pup.moving=false;
+    }
+    pup.circlePose=(pup.circlePose+1)%3;
+  }
+}
 // The pup alternates between following its visitor and short activities on safe ice.
 function stepSeal(s,dt){
   const pup=s.seal;
   pup.moving=false;
+  if(s.phase==='walk'&&!s.walking&&!s.goal){
+    pup.stillTime+=dt;
+    if(pup.stillTime>=5){circleVisitor(pup,s,dt);return;}
+  }else{
+    if(pup.stillTime>=5)resumeSeal(pup);
+    pup.stillTime=0;pup.circlePause=0;pup.circleTime=0;
+  }
   if(!['disembark','walk','toTram'].includes(s.phase))return;
   if(pup.activity==='waiting')resumeSeal(pup);
   const distance=Math.hypot(s.x-pup.x,s.z-pup.z);
