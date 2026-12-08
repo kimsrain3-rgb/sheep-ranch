@@ -21,6 +21,62 @@ const petSleeves = loadArt('mint-petting-sleeves.png', 'hand-edge-1');
 const paintedEyes=[[[59,81],[110,81]],[[86,81],[122,79]],[[123,74]],[],[],[],[[40,70]],[[43,74],[79,76]]];
 const pixelScale=.0091;
 const crouchDrop=62;
+const WALK_CELLS=3,WALK_FRAMES=6,WALK_CELL=512;
+const walkScale=232*pixelScale/450;
+const walkArt=new Map();
+// Each PNG is a 3 x 2 sheet. The measured centers and boot bottoms anchor
+// all eight views to the original visitor's projected position and height.
+const walkMetrics={
+  front:{center:256,bottom:[488,490,488,488,487,486]},
+  front_right:{center:253,bottom:[488,485,488,484,487,488]},
+  right:{center:252,bottom:[480,479,480,481,480,481]},
+  back_right:{center:250,bottom:[486,480,486,481,482,485]},
+  back:{center:258,bottom:[482,486,484,487,484,483]},
+  back_left:{center:263,bottom:[485,481,487,487,482,484]},
+  left:{center:266,bottom:[483,480,483,479,482,482]},
+  front_left:{center:262,bottom:[483,483,484,484,485,483]}
+};
+
+export function mintWalkFrame(time){
+  return Math.floor(Math.max(0,time)*WALK_CYCLES_PER_SECOND*WALK_FRAMES)%WALK_FRAMES;
+}
+function drawMintWalk(c,p,{pose,time,appearance,label}){
+  const key=pose.replaceAll('-','_'),metrics=walkMetrics[key];
+  if(!metrics||typeof Image==='undefined')return false;
+  let image=walkArt.get(key);
+  if(!image){
+    image=loadArt(`../assets/mint-walk/${key}.png`,'walk-1');
+    walkArt.set(key,image);
+  }
+  if(!image?.complete||image.naturalWidth!==WALK_CELL*WALK_CELLS)return false;
+  const frame=mintWalkFrame(time),unit=walkScale*p.s;
+  const side=Math.sin(directions.indexOf(pose)*Math.PI/4);
+  c.save();
+  c.fillStyle='#2e482d30';c.beginPath();c.ellipse(p.x,p.y+.025*p.s,.46*p.s,.11*p.s,0,0,Math.PI*2);c.fill();
+  c.drawImage(image,(frame%WALK_CELLS)*WALK_CELL,Math.floor(frame/WALK_CELLS)*WALK_CELL,
+    WALK_CELL,WALK_CELL,p.x-metrics.center*unit,p.y-metrics.bottom[frame]*unit,WALK_CELL*unit,WALK_CELL*unit);
+  if(appearance.hat||appearance.bag||label){
+    c.translate(p.x,p.y);c.scale(p.s*pixelScale,p.s*pixelScale);c.translate(-80,-224);
+    if(appearance.hat&&items?.naturalWidth){
+      c.save();if(side>0){c.translate(160,0);c.scale(-1,1);}
+      c.drawImage(items,0,0,237,155,6,-42,148,91);c.restore();
+    }
+    if(appearance.bag&&items?.naturalWidth){
+      const armSet=sleeves[directions.indexOf(pose)];
+      const index=armSet.length===1||pose==='front-left'?0:1;
+      const [x,y,hx,hy]=armSet[index],wave=Math.sin(time*Math.PI*2*WALK_CYCLES_PER_SECOND);
+      c.save();c.translate(x,y);c.rotate((index===0?1:-1)*wave*(side*.37+.045));c.translate(-x,-y);
+      c.drawImage(items,0,160,90,81,hx-15,hy-3,32,29);c.restore();
+    }
+    if(label){
+      const y=appearance.hat?-65:-23;
+      c.fillStyle='#344a38c9';c.beginPath();c.roundRect(56,y,48,24,5);c.fill();
+      c.fillStyle='#fff8e6';c.textAlign='center';c.font='17px sans-serif';c.fillText('나',80,y+18);
+    }
+  }
+  c.restore();
+  return true;
+}
 
 // Transform the painted shoulder and the torso around the same point at the hip.
 function petTorso(side,small) {
@@ -71,7 +127,10 @@ export function onMintArtLoaded(redraw) {
   }
 }
 export function drawMintVisitor(c,p,{pose,walking,time,seated,feeding,reaching,petting,milking,lambSize,appearance,label,idle}) {
-  if (!p || !mintArtReady()) return false;
+  if (!p) return false;
+  if(walking&&!seated&&!feeding&&!reaching&&!petting&&!milking&&
+    drawMintWalk(c,p,{pose,time,appearance,label}))return true;
+  if (!mintArtReady()) return false;
   const view = Math.max(0,directions.indexOf(pose));
   const side = Math.sin(view*Math.PI/4);
   const wave = walking ? Math.sin(time*Math.PI*2*WALK_CYCLES_PER_SECOND) : 0;
