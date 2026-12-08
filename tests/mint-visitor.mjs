@@ -50,7 +50,7 @@ for(let index=0;index<8;index++){
   assert.equal(layers.length,0,'walking uses complete cels rather than cutout limbs');
   const sprite=draws.find(d=>d[0]===filename);
   assert.ok(sprite,`${pose} walking sheet is selected`);
-  assert.deepEqual(sprite.slice(1,5),[512,0,512,512]);
+  assert.deepEqual(sprite.slice(1,5),pose==='front'?[0,0,512,512]:[512,0,512,512]);
   const bottom={front:475,front_right:489,right:489,back_right:486,back:483}[source];
   assert.ok(Math.abs(sprite[6]+sprite[8]*bottom/512-200)<3,
     'every walking view keeps its boots on the ground');
@@ -66,15 +66,20 @@ for(let index=0;index<8;index++){
   const data=readFileSync(new URL(`../dist/assets/mint-walk/${filename}`,import.meta.url));
   assert.equal(data.toString('hex',0,8),'89504e470d0a1a0a');
   assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20),data[25]],[1536,1024,6]);
+  const movingFrames=pose==='front'?[0,1,3,4]:[1,2,3,4];
+  for(let phase=0;phase<4;phase++){
+    render({pose,time:(phase+.1)/(1.15*4),walking:true});
+    const moving=draws.find(d=>d[0]===filename);
+    const frame=movingFrames[phase];
+    assert.deepEqual(moving.slice(1,3),[(frame%3)*512,Math.floor(frame/3)*512],
+      `${pose}: moving never plays a feet-together cel`);
+  }
 }
 assert.equal(mintWalkFrame(0),0);
-assert.equal(mintWalkFrame(1/1.15),0,'the six-frame walk loops at the original gait speed');
-assert.equal(mintWalkFrame(2/(1.15*6)),2);
-for(let frame=0;frame<6;frame++){
-  render({pose:'front',time:(frame+.1)/(1.15*6),walking:true});
-  const sprite=draws.find(d=>d[0]==='front-redraw.png');
-  assert.deepEqual(sprite.slice(1,3),[(frame%3)*512,Math.floor(frame/3)*512]);
-}
+assert.equal(mintWalkFrame(1/1.15),0,'the moving-only cels loop at the original gait speed');
+assert.equal(mintWalkFrame(2/(1.15*4)),3);
+assert.equal(mintWalkFrame(0,'right'),1);
+assert.equal(mintWalkFrame(3/(1.15*4),'right'),4);
 assert.ok(render({pose:'front',walking:true,petting:true,lambSize:1}).length>=3,
   'petting keeps the original layered arms and legs');
 const glance=render({pose:'front',time:3.2});
@@ -149,4 +154,4 @@ ctx.transform=(sx,b,c,sy,x,y)=>{hip={x,y,sx,sy};};
 const surface=()=>({clientWidth:390,clientHeight:844,dataset:{},getContext:()=>ctx});
 drawTramRide(surface(),surface(),'북극',.1,.36,.02);
 assert.ok(hip.x-.66*hip.sx>0 && hip.x+.66*hip.sx<390,'portrait cabin frames the bob on the bench');
-console.log('Eight camera-relative painted views, six-frame walking, care poses and saved accessories passed.');
+console.log('Eight camera-relative painted views, four moving cels per direction, care poses and saved accessories passed.');

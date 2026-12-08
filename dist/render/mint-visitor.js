@@ -23,6 +23,7 @@ const paintedEyes=[[[59,81],[110,81]],[[86,81],[122,79]],[[123,74]],[],[],[],[[4
 const pixelScale=.0091;
 const crouchDrop=62;
 const WALK_CELLS=3,WALK_FRAMES=6,WALK_CELL=512;
+const WALKING_FRAMES={front:[0,1,3,4],other:[1,2,3,4]};
 const walkHeight={front:458,front_right:461,right:469,back_right:458,back:456};
 const frontIdleScale=232*pixelScale/1060;
 const walkArt=new Map();
@@ -35,8 +36,9 @@ const walkMetrics={
 };
 const walkSource={front:'front',front_right:'front_right',right:'right',back_right:'back_right',back:'back',back_left:'back_right',left:'right',front_left:'front_right'};
 
-export function mintWalkFrame(time){
-  return Math.floor(Math.max(0,time)*WALK_CYCLES_PER_SECOND*WALK_FRAMES)%WALK_FRAMES;
+export function mintWalkFrame(time,pose='front'){
+  const frames=pose==='front'?WALKING_FRAMES.front:WALKING_FRAMES.other;
+  return frames[Math.floor(Math.max(0,time)*WALK_CYCLES_PER_SECOND*frames.length)%frames.length];
 }
 function drawMintAccessories(c,p,{pose,appearance,label,time=0,walking=false}){
   if(!appearance.hat&&!appearance.bag&&!label)return;
@@ -69,7 +71,7 @@ function drawMintWalk(c,p,{pose,time,appearance,label,frameOverride,idle}){
     walkArt.set(source,image);
   }
   if(!image?.complete||image.naturalWidth!==WALK_CELL*WALK_CELLS)return false;
-  const frame=frameOverride??mintWalkFrame(time),unit=232*pixelScale/walkHeight[source]*p.s;
+  const frame=frameOverride??mintWalkFrame(time,source),unit=232*pixelScale/walkHeight[source]*p.s;
   const center=Array.isArray(metrics.center)?metrics.center[frame]:metrics.center;
   c.save();
   c.fillStyle='#2e482d30';c.beginPath();c.ellipse(p.x,p.y+.025*p.s,.46*p.s,.11*p.s,0,0,Math.PI*2);c.fill();
@@ -173,7 +175,7 @@ export function drawMintVisitor(c,p,{pose,walking,time,seated,feeding,reaching,p
   const side = Math.sin(view*Math.PI/4);
   // Both states use the same painted source, pivot and scale. Six gait poses
   // come from its separate boots and sleeves rather than a differently toned sheet.
-  const gaitPhase=mintWalkFrame(time)*Math.PI*2/WALK_FRAMES;
+  const gaitPhase=Math.floor(Math.max(0,time)*WALK_CYCLES_PER_SECOND*WALK_FRAMES)%WALK_FRAMES*Math.PI*2/WALK_FRAMES;
   const wave = walking ? Math.sin(gaitPhase) : 0;
   const rock = walking ? Math.cos(gaitPhase) : 0;
   const kneeling = milking || (petting && lambSize<.5);
