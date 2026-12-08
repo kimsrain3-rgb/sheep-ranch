@@ -1,5 +1,5 @@
 import {drawHarpSeal} from './harp-seal.js';
-import {drawHarpSealSprite} from './harp-seal-sprite.js?v=harp-sheet-1';
+import {drawHarpSealSprite} from './harp-seal-sprite.js?v=harp-play-1';
 import {arcticCamera,APPROACH_START,DOCK,FLOOR,ICE} from '../game/arctic-landing.js';
 import {TRAM_STOP} from '../game/tram-station.js';
 import {drawVisitor,visitorPose} from '../visitor.js?v=limb-light-1';

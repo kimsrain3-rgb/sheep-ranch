@@ -22,7 +22,7 @@ export function harpSealFrame(stride,moving){
 
 function loadImages(){
   if(images.size||typeof Image==='undefined')return;
-  for(const direction of DIRECTIONS){
+  for(const direction of [...DIRECTIONS,'idle','roll']){
     const image=new Image();
     image.decoding='async';
     image.src=new URL(`../assets/harp-seal/${direction}.png`,import.meta.url).href;
@@ -36,20 +36,37 @@ export function drawHarpSealSprite(c,p,pup,yaw){
   if(!p||!pup)return false;
   loadImages();
   const direction=harpSealDirection(pup.bearing,yaw);
-  const image=images.get(direction);
+  const rolling=pup.activity==='roll';
+  const resting=pup.activity==='sniff'&&
+    ['front','front_right','front_left'].includes(direction);
+  const special=rolling?'roll':resting?'idle':null;
+  const ready=image=>image?.complete&&image.naturalWidth;
+  const image=ready(images.get(special))?images.get(special):images.get(direction);
   if(!image?.complete||!image.naturalWidth)return false;
-  const cellWidth=image.naturalWidth/SHEET_COLUMNS;
+  const usingRoll=image===images.get('roll')&&rolling;
+  const usingIdle=image===images.get('idle')&&resting;
+  const columns=usingIdle?4:SHEET_COLUMNS;
+  const cellWidth=image.naturalWidth/columns;
   const cellHeight=image.naturalHeight/SHEET_ROWS;
-  const frame=harpSealFrame(pup.stride,pup.moving);
-  const column=frame%SHEET_COLUMNS,row=Math.floor(frame/SHEET_COLUMNS);
-  const width=1.4*p.s,height=width*cellHeight/cellWidth;
+  const progress=Math.min(.999,(pup.actionTime||0)/(pup.actionDuration||1));
+  const frame=usingRoll?Math.floor(progress*FRAME_COUNT):usingIdle?
+    (direction==='front'?0:4)+Math.floor(progress*4):
+    harpSealFrame(pup.stride,pup.moving);
+  const column=frame%columns,row=Math.floor(frame/columns);
+  const width=(usingIdle?1.1:1.4)*p.s,height=width*cellHeight/cellWidth;
+  const flipped=(usingIdle&&direction==='front_left')||
+    (usingRoll&&Math.sin(pup.bearing-yaw)>0);
   const side=Math.abs(Math.sin(pup.bearing-yaw));
   c.save();
   c.beginPath();
   c.ellipse(p.x,p.y-.014*p.s,(.36+.26*side)*p.s,.075*p.s,0,0,Math.PI*2);
   c.fillStyle='rgba(67,108,118,.26)';
   c.fill();
-  c.drawImage(image,column*cellWidth,row*cellHeight,cellWidth,cellHeight,
+  if(flipped){
+    c.translate(p.x,p.y);c.scale(-1,1);
+    c.drawImage(image,column*cellWidth,row*cellHeight,cellWidth,cellHeight,
+      -width/2,-height*.84,width,height);
+  }else c.drawImage(image,column*cellWidth,row*cellHeight,cellWidth,cellHeight,
     p.x-width/2,p.y-height*.84,width,height);
   c.restore();
   return true;
