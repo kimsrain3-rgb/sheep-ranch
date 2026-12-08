@@ -87,6 +87,18 @@ assert.equal(glance.length,0,'front idle keeps the approved complete painted bod
 assert.ok(draws.some(d=>d[0]==='front-redraw.png'));
 const blink=render({pose:'front',time:2.6});
 assert.equal(blink.length,0,'blink keeps the approved complete painted body');
+assert.equal(draws.filter(d=>d[0]==='front-redraw.png').length,3,
+  'front blink covers both pupils with skin sampled from the approved painting');
+assert.ok(draws.some(d=>d[0]==='front-redraw.png'&&d[1]===390&&d[2]===566));
+render({pose:'right',time:2.6});
+assert.equal(draws.filter(d=>d[0]==='right-redraw.png').length,2,
+  'side blink also uses a sampled skin patch instead of a bright flat highlight');
+render({pose:'front',time:2.39});
+assert.equal(draws.filter(d=>d[0]==='front-redraw.png').length,1,
+  'partial blink never brightens a still-visible pupil');
+render({pose:'right',time:2.39});
+assert.equal(draws.filter(d=>d[0]==='right-redraw.png').length,1,
+  'profile pupil stays intact until the full closed-eye frame');
 const seatedOpen=render({pose:'front',seated:true,seatedIdleTime:0});
 const seatedBlink=render({pose:'front',seated:true,seatedIdleTime:1.15});
 assert.deepEqual(seatedBlink.slice(0,2),seatedOpen.slice(0,2),'passenger legs stay seated');

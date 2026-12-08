@@ -84,9 +84,14 @@ function drawMintWalk(c,p,{pose,time,appearance,label,frameOverride,idle}){
     const eyes={front_right:[[289,171],[354,171]],right:[[333,167]]}[source]||[];
     for(const [ex,ey] of eyes){
       const x=p.x+(ex-center)*unit,y=p.y+(ey-metrics.bottom[frame])*unit;
-      c.fillStyle='#f2e6d8';c.beginPath();c.ellipse(x,y,6*unit,8*unit,0,0,Math.PI*2);c.fill();
+      c.save();
+      c.beginPath();c.ellipse(x,y,13*unit,18*unit,0,0,Math.PI*2);c.clip();
+      c.drawImage(image,ex-13,ey+31,26,36,x-13*unit,y-18*unit,26*unit,36*unit);
+      c.restore();
+      c.save();
       c.strokeStyle='#614637';c.lineWidth=2.5*unit;c.lineCap='round';
       c.beginPath();c.moveTo(x-5*unit,y);c.quadraticCurveTo(x,y+3*unit,x+5*unit,y);c.stroke();
+      c.restore();
     }
   }
   c.restore();
@@ -102,13 +107,18 @@ function drawMintFrontIdle(c,p,{appearance,label,idle}){
   c.translate(p.x,p.y);
   if(idle?.turn){c.rotate(idle.turn*.018);}
   c.drawImage(frontIdleArt,-513.5*unit,-1259*unit,1024*unit,1536*unit);
-  if(idle?.blink>.01){
-    const y=(550-1259)*unit;
+  if(idle?.blink>.65){
+    const y=(540-1259)*unit;
     for(const x of [410,614]){
       const px=(x-513.5)*unit;
-      c.fillStyle='#f4e7d9';c.beginPath();c.ellipse(px,y,10*unit,13*unit,0,0,Math.PI*2);c.fill();
+      c.save();
+      c.beginPath();c.ellipse(px,y,20*unit,24*unit,0,0,Math.PI*2);c.clip();
+      c.drawImage(frontIdleArt,x-20,566,40,48,px-20*unit,y-24*unit,40*unit,48*unit);
+      c.restore();
+      c.save();
       c.strokeStyle='#634537';c.lineWidth=3*unit;c.lineCap='round';
-      c.beginPath();c.moveTo(px-8*unit,y);c.quadraticCurveTo(px,y+5*unit,px+8*unit,y);c.stroke();
+      c.beginPath();c.moveTo(px-12*unit,y);c.quadraticCurveTo(px,y+6*unit,px+12*unit,y);c.stroke();
+      c.restore();
     }
   }
   c.restore();
