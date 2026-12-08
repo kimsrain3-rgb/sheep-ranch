@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 
 globalThis.Image = class {
   naturalWidth=1280;
@@ -7,9 +6,6 @@ globalThis.Image = class {
   complete=true;
   set src(value){
     this.url=value;
-    if(value.includes('/mint-walk/')){
-      this.naturalWidth=1536;this.naturalHeight=1024;
-    }
   }
   get src(){return this.url;}
 };
@@ -21,11 +17,12 @@ globalThis.localStorage={setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(
 assert.equal(currentAppearance().id,'mint');
 applyAppearance({id:'mint',hat:true,bag:true});
 const ctx=new Proxy({}, {get:(obj,key)=>obj[key]??(()=>{})});
-const draws=[],rotations=[];
+const draws=[],rotations=[],scales=[];
 ctx.drawImage=(img,...rect)=>draws.push([new URL(img.src).pathname.split('/').pop(),...rect]);
 ctx.rotate=angle=>rotations.push(angle);
+ctx.scale=(x,y)=>scales.push([x,y]);
 function render(options){
-  draws.length=0;rotations.length=0;
+  draws.length=0;rotations.length=0;scales.length=0;
   drawVisitor(ctx,{x:100,y:200,s:40},{...options,label:false});
   return draws.filter(call=>call[0]==='mint-avatar.webp');
 }
@@ -35,22 +32,27 @@ for(let index=0;index<8;index++){
   const idle=render({pose});
   assert.deepEqual(idle.map(row=>row.slice(1,3)),[[index*160,5*232]]);
   assert.equal(draws.filter(d=>d[0]==='mint-items.webp').length,2);
+  const idleScale=scales.slice(0,2);
   const layers=render({pose,time:.21,walking:true});
-  assert.equal(layers.length,0,'normal walking uses the six-frame sheet');
-  const sprite=draws.find(d=>d[0]===`${pose.replaceAll('-','_')}.png`);
-  assert.ok(sprite,`${pose} sprite is selected`);
-  assert.deepEqual(sprite.slice(1,5),[512,0,512,512]);
-  assert.ok(Math.abs(sprite[6]+sprite[8]*([488,488,480,486,482,485,483,483][index]/512)-200)<3,
-    'each direction keeps its boots near the projected ground point');
+  assert.equal(layers.length,pose==='right'||pose==='back-right'||pose==='back-left'||pose==='left'?4:5,
+    'walking uses the original head, two boots and painted sleeves');
+  assert.ok(layers.some(row=>row[1]===index*160 && row[2]===0),
+    'walking keeps the same directional painted head');
+  assert.deepEqual(scales.slice(0,2),idleScale,
+    'walking and stopping share the same size and ground pivot');
+  assert.equal(draws.filter(d=>d[0]?.endsWith('.png')&&d[0]!=='mint-petting-sleeves.png').length,0,
+    'walking does not show the differently colored generated sheet');
   assert.equal(draws.filter(d=>d[0]==='mint-items.webp').length,2,'hat and bag remain visible');
-  const data=readFileSync(new URL(`../dist/assets/mint-walk/${pose.replaceAll('-','_')}.png`,import.meta.url));
-  assert.equal(data.toString('hex',0,8),'89504e470d0a1a0a');
-  assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20),data[25]],[1536,1024,6],
-    'each direction has six transparent 512px cuts');
 }
 assert.equal(mintWalkFrame(0),0);
 assert.equal(mintWalkFrame(1/1.15),0,'the six-frame walk loops at the original gait speed');
 assert.equal(mintWalkFrame(2/(1.15*6)),2);
+const gaitPoses=new Set();
+for(let frame=0;frame<6;frame++){
+  render({pose:'front-right',time:(frame+.1)/(1.15*6),walking:true});
+  gaitPoses.add(rotations.map(n=>n.toFixed(4)).join(','));
+}
+assert.equal(gaitPoses.size,6,'six gait poses have distinct limb and body angles');
 assert.ok(render({pose:'front',walking:true,petting:true,lambSize:1}).length>=3,
   'petting keeps the original layered arms and legs');
 const glance=render({pose:'front',time:3.2});
