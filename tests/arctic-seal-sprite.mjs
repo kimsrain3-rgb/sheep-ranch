@@ -37,7 +37,8 @@ globalThis.Image=class{
 assert.equal(drawHarpSealSprite(context,point,pup,0),true);
 assert.match(context.draw[0].url,/harp-seal\/right\.png$/);
 assert.deepEqual(context.draw.slice(1,5),[0,443.5,1774/3,443.5]);
-assert.equal(context.draw[7],140,'world scale sets the sprite width');
+assert.equal(context.draw[7],143.1,'side view uses its measured body scale');
+assert.ok(Math.abs(context.draw[6]+339/443.5*context.draw[8]-point.y)<.001);
 pup.activity='roll';pup.actionTime=1.8;pup.actionDuration=3.6;
 assert.equal(drawHarpSealSprite(context,point,pup,0),true);
 assert.match(context.draw[0].url,/harp-seal\/roll\.png$/);
@@ -47,6 +48,25 @@ pup.expression='blink';pup.expressionAge=.2;
 assert.equal(drawHarpSealSprite(context,point,pup,0),true);
 assert.match(context.draw[0].url,/harp-seal\/idle\.png$/);
 assert.deepEqual(context.draw.slice(1,5),[1774/4,0,1774/4,443.5]);
-assert.ok(Math.abs(context.draw[7]-130)<.001);
+assert.ok(Math.abs(context.draw[7]-98.3)<.001);
+assert.ok(Math.abs(context.draw[6]+401/443.5*context.draw[8]-point.y)<.001);
+const neutralAreas=[80290,124839,92220,90948,98456,97236,90768,112980];
+const neutralBottoms=[377,400,359,357,386,363,359,397];
+for(let i=0;i<directions.length;i++){
+  pup.activity='follow';pup.moving=true;pup.bearing=i*Math.PI/4;pup.stride=0;
+  assert.equal(drawHarpSealSprite(context,point,pup,0),true);
+  const inkArea=neutralAreas[i]*(context.draw[7]/context.draw[3])**2;
+  assert.ok(Math.abs(inkArea-5400)<15,`${directions[i]} keeps the same visible body area`);
+  assert.ok(Math.abs(context.draw[6]+neutralBottoms[i]/443.5*context.draw[8]-point.y)<.001,
+    `${directions[i]} stays grounded`);
+}
+pup.activity='follow';pup.moving=false;pup.bearing=Math.PI;pup.expression='neutral';
+assert.equal(drawHarpSealSprite(context,point,pup,0),true);
+assert.ok(Math.abs(109820*(context.draw[7]/context.draw[3])**2-5400)<15,
+  'front resting pose matches the walking body size');
+pup.activity='roll';pup.bearing=0;pup.actionTime=0;pup.actionDuration=3.6;
+assert.equal(drawHarpSealSprite(context,point,pup,0),true);
+assert.ok(Math.abs(107744*(context.draw[7]/context.draw[3])**2-5400)<15,
+  'rolling pose matches the walking body size');
 delete globalThis.Image;
 console.log('Harp seal sprite: eight directions, walking, resting, rolling, transparency and vector fallback passed.');
