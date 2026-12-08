@@ -1,3 +1,4 @@
+import {makeWorkshop} from './knitting-workshop.js';
 import {ROOM_DOORS} from '../game/doorway.js';
 import {FLIGHT,LODGE_ROOM} from '../game/lodge-layout.js?v=lodge-hearth-1';
 import {createLodgeRoomModel} from './lodge-room-model.js?v=lodge-hearth-1';
@@ -130,7 +131,7 @@ export class BuildingRenderer{
     this.roomLight=new THREE.AmbientLight('#fff0d2',0);
     this.sun=new THREE.DirectionalLight('#fff0cf',2.2);this.sun.position.set(-35,65,45);
     this.scene.add(this.ambient,this.sun,this.roomLight);
-    this.buildings={barn:prepareBuilding(createBarnModel(),buildingOrigin('barn')),lodge:prepareBuilding(createLodgeModel(false),buildingOrigin('lodge')),coop:prepareBuilding(createCoopModel(),buildingOrigin('coop'))};
+    this.buildings={workshop:prepareBuilding(makeWorkshop(),{x:8,z:84},true),barn:prepareBuilding(createBarnModel(),buildingOrigin('barn')),lodge:prepareBuilding(createLodgeModel(false),buildingOrigin('lodge')),coop:prepareBuilding(createCoopModel(),buildingOrigin('coop'))};
     this.railwayReady=false;
     const lodge=this.buildings.lodge;
     lodge.staticFaces=lodge.faces;

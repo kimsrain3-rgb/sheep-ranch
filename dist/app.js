@@ -1,3 +1,4 @@
+import {addCottonField} from './render/cotton-field.js';
 import {drawGroundShadow} from './render/ground-shadow.js';
 import {visitorStep,passageTraffic} from './game/visitor-avoidance.js?v=narrow-yield-1';
 import {createArcticLanding,returnToArcticTram,stepArctic,turnOnIce,tapOnIce,APPROACH_START} from './game/arctic-landing.js';
@@ -827,6 +828,8 @@ function drawOutdoorScenery(interiorKind,showVisitor=true){
       })
     });
   }
+  addCottonField(layers,c,project,path);
+  layers.push({x:8,z:84,draw:()=>drawBuilding3D(c,'workshop',project,view,W,H,railwayLighting)});
   addBirchLayers(layers,c,project,W,H);
   if(showGrove)addForestLayers(layers,c,project,W,H,t,view.yaw,forestPet);
   for(const a of meadowTrees)layers.push({
@@ -1056,6 +1059,10 @@ function start(){
     const x=TRAM_STATION.entrance.x-6,z=TRAM_STATION.entrance.z-3;
     Object.assign(player,{x,z,tx:x,tz:z,headingX:1,headingZ:0});
     view.yaw=1.05;view.pitch=.15;view.zoom=1.08;
+  }
+  if(spawn==='cotton'){
+    Object.assign(player,{x:-4,z:50,tx:-4,tz:50});
+    view.yaw=-.12;view.pitch=.18;view.zoom=1.08;
   }
   if(spawn==='birch'){
     const x=-23,z=108;
