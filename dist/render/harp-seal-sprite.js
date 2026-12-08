@@ -4,6 +4,21 @@ const DIRECTIONS=Object.freeze([
 ]);
 const SHEET_COLUMNS=3,SHEET_ROWS=2,FRAME_COUNT=6;
 const images=new Map();
+// Measured from each sheet's alpha bounding box (alpha > 96). Widths make the
+// neutral pose's silhouette footprint the same for every direction and action; bottoms
+// keep the flippers on the projected ice instead of jumping between frames.
+const DRAW_METRICS=Object.freeze({
+  back:{width:1.534,bottom:[377,373,365,340,348,364]},
+  back_right:{width:1.230,bottom:[400,401,403,371,367,369]},
+  right:{width:1.431,bottom:[359,362,366,339,341,338]},
+  front_right:{width:1.441,bottom:[357,356,356,344,345,346]},
+  front:{width:1.385,bottom:[386,388,385,384,384,383]},
+  front_left:{width:1.394,bottom:[363,362,364,350,355,354]},
+  left:{width:1.442,bottom:[359,362,363,348,358,358]},
+  back_left:{width:1.293,bottom:[397,397,402,367,368,369]},
+  idle:{width:.983,bottom:[401,401,402,401,365,362,345,364]},
+  roll:{width:1.324,bottom:[366,364,357,356,362,362]}
+});
 
 // World bearing and camera yaw share the same convention as the former
 // painted seal: zero is away from the camera, positive angles turn right.
@@ -62,7 +77,9 @@ export function drawHarpSealSprite(c,p,pup,yaw){
     harpSealIdleFrame(pup,direction):
     harpSealFrame(pup.stride,pup.moving);
   const column=frame%columns,row=Math.floor(frame/columns);
-  const width=(usingIdle?1.3:1.4)*p.s,height=width*cellHeight/cellWidth;
+  const metrics=DRAW_METRICS[usingRoll?'roll':usingIdle?'idle':direction];
+  const width=metrics.width*p.s,height=width*cellHeight/cellWidth;
+  const top=p.y-height*metrics.bottom[frame]/cellHeight;
   const flipped=(usingIdle&&direction==='front_left')||
     (usingRoll&&Math.sin(pup.bearing-yaw)>0);
   const side=Math.abs(Math.sin(pup.bearing-yaw));
@@ -74,9 +91,9 @@ export function drawHarpSealSprite(c,p,pup,yaw){
   if(flipped){
     c.translate(p.x,p.y);c.scale(-1,1);
     c.drawImage(image,column*cellWidth,row*cellHeight,cellWidth,cellHeight,
-      -width/2,-height*.84,width,height);
+      -width/2,top-p.y,width,height);
   }else c.drawImage(image,column*cellWidth,row*cellHeight,cellWidth,cellHeight,
-    p.x-width/2,p.y-height*.84,width,height);
+    p.x-width/2,top,width,height);
   c.restore();
   return true;
 }
