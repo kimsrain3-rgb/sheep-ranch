@@ -7,7 +7,7 @@ const ctx=vm.createContext({console,Math,Map,Set,Object,URLSearchParams,location
 const modules=await Promise.all(['forest-hills','fir-grove','flock','interactions','companions','audio','config','layout','weather','bond','shelter','lamb-play','shepherd','barn','barn-camera','lodge','navigation','visitor-avoidance','farm-room','lodge-camera','meadow-time','tram-station'].map(name=>import('../dist/game/'+name+'.js')));
 Object.assign(ctx,await import('../dist/render/pond-garden.js'));
 for(const module of modules)Object.assign(ctx,module);Object.assign(ctx,await import('../dist/pasture.js'),await import('../dist/render/fir-grove.js'));Object.assign(ctx,await import('../dist/render/details.js'));Object.assign(ctx,await import('../dist/render/bridge.js'));Object.assign(ctx,await import('../dist/render/occlusion.js'));
-const source=fs.readFileSync('dist/orbit.js','utf8').replace('export class','class')+'\n'+fs.readFileSync('dist/app.js','utf8').replace(/^import[\s\S]*?;\n/gm,'');
+const source=fs.readFileSync('dist/orbit.js','utf8').replace('export class','class')+'\n'+fs.readFileSync('dist/app.js','utf8').replace(/^import[\s\S]*?;\r?\n/gm,'');
 vm.runInContext(source,ctx);vm.runInContext('start();atmosphere={...atmosphere,night:false,wet:false};environmentTimer=Infinity',ctx);
 const read=expression=>vm.runInContext(expression,ctx),event=(k,id,x,y)=>listeners.get(k)({pointerId:id,button:0,clientX:x,clientY:y});
 vm.runInContext('player.x=player.tx=0;player.z=player.tz=0;feed()',ctx);

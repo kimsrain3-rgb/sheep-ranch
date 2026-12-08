@@ -8,7 +8,7 @@ const ctx=vm.createContext({console,Math,Map,Set,Object,URLSearchParams,location
 Object.assign(ctx,await import('../dist/render/pond-garden.js'));
 for(const module of modules)Object.assign(ctx,module);Object.assign(ctx,await import('../dist/pasture.js'),await import('../dist/render/fir-grove.js'));Object.assign(ctx,await import('../dist/render/details.js'));Object.assign(ctx,await import('../dist/render/bridge.js'));Object.assign(ctx,await import('../dist/render/occlusion.js'));
 Object.assign(ctx,await import('../dist/render/tram-station.js'));
-const source=fs.readFileSync('dist/orbit.js','utf8').replace('export class','class')+'\n'+fs.readFileSync('dist/app.js','utf8').replace(/^import[\s\S]*?;\n/gm,'');
+const source=fs.readFileSync('dist/orbit.js','utf8').replace('export class','class')+'\n'+fs.readFileSync('dist/app.js','utf8').replace(/^import[\s\S]*?;\r?\n/gm,'');
 const analyticsEvents=[];
 ctx.gtag=(command,name)=>{if(command==='event')analyticsEvents.push(name);};
 vm.runInContext(source,ctx);vm.runInContext('start(); start()',ctx);
