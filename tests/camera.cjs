@@ -162,6 +162,7 @@ read('Object.assign(player,{x:0,z:0})');el('station-board-open').onclick();
 assert.equal(board.open,false,'the board is only available inside the station');
 
 // A booking follows this particular walk. Replacing the route cancels boarding.
+let sealPreloads=0;ctx.preloadHarpSeal=()=>{sealPreloads++;};
 const ridePanel=el('tram-ride');
 ridePanel.showModal=()=>{ridePanel.open=true;};
 ridePanel.close=()=>{ridePanel.open=false;listeners.get('close')();};
@@ -176,6 +177,7 @@ el('station-ride-open').onclick();
 for(let i=0;i<180&&!ridePanel.open;i++)read('update(.05)');
 assert.equal(ridePanel.open,true);
 assert.equal(read('ride.name'),'정글');
+assert.equal(sealPreloads,0);
 assert.equal(read('nearBoardingDoor()'),true);
 // Count the exterior hold from the frame where both feet reach the car.
 const poses=[];
@@ -241,6 +243,7 @@ finishHomeward();
 el('station-board-open').onclick();options.children[0].onclick();
 el('station-ride-open').onclick();read('advanceOutdoorWalk()');
 assert.equal(read('ride.name'),'북극');assert.ok(read('ride.boarding'),'reboarding gets its own exterior scene');
+assert.equal(sealPreloads,1,'preload seal sprites while boarding for the Arctic');
 assert.equal(read('ride.yaw'),.36,'new trip starts from the original window view');
 let openDoor=false;
 ctx.setTramBoardingDoor=open=>{openDoor=open;};

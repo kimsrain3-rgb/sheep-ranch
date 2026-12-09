@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {harpSealDirection,harpSealFrame,harpSealIdleFrame,drawHarpSealSprite} from '../dist/render/harp-seal-sprite.js';
+import {preloadHarpSeal,harpSealDirection,harpSealFrame,harpSealIdleFrame,drawHarpSealSprite} from '../dist/render/harp-seal-sprite.js';
 
 const directions=['back','back_right','right','front_right','front','front_left','left','back_left'];
 for(let i=0;i<directions.length;i++){
@@ -27,13 +27,15 @@ assert.equal(harpSealIdleFrame({expression:'tilt',expressionAge:.5},'front_right
 
 const context={save(){},beginPath(){},ellipse(){},fill(){},restore(){},translate(){},scale(){},drawImage(...args){this.draw=args;}};
 const point={x:210,y:280,s:100},pup={bearing:Math.PI/2,stride:12,moving:true};
-assert.equal(drawHarpSealSprite(context,point,pup,0),false,'old painting is used before images load');
+assert.equal(drawHarpSealSprite(context,point,pup,0),false,'no sprite drawn before images load');
+let requests=0;
 globalThis.Image=class{
   complete=true;
   naturalWidth=1774;
   naturalHeight=887;
-  set src(value){this.url=value;}
+  set src(value){requests++;this.url=value;}
 };
+preloadHarpSeal();preloadHarpSeal();assert.equal(requests,10,'load each seal sheet once');
 assert.equal(drawHarpSealSprite(context,point,pup,0),true);
 assert.match(context.draw[0].url,/harp-seal\/right\.png$/);
 assert.deepEqual(context.draw.slice(1,5),[0,443.5,1774/3,443.5]);
@@ -69,4 +71,4 @@ assert.equal(drawHarpSealSprite(context,point,pup,0),true);
 assert.ok(Math.abs(107744*(context.draw[7]/context.draw[3])**2-5400)<15,
   'rolling pose matches the walking body size');
 delete globalThis.Image;
-console.log('Harp seal sprite: eight directions, walking, resting, rolling, transparency and vector fallback passed.');
+console.log('Harp seal sprite: eight directions, walking, resting, rolling, transparency and loading guard passed.');

@@ -44,7 +44,7 @@ export function harpSealIdleFrame(pup,direction){
   return 0;
 }
 
-function loadImages(){
+export function preloadHarpSeal(){
   if(images.size||typeof Image==='undefined')return;
   for(const direction of [...DIRECTIONS,'idle','roll']){
     const image=new Image();
@@ -54,11 +54,9 @@ function loadImages(){
   }
 }
 
-// Returns false while the sprites are loading so the old seal illustration
-// remains visible on slow connections and in canvas-only test environments.
 export function drawHarpSealSprite(c,p,pup,yaw){
   if(!p||!pup)return false;
-  loadImages();
+  preloadHarpSeal();
   const direction=harpSealDirection(pup.bearing,yaw);
   const rolling=pup.activity==='roll';
   const resting=!pup.moving&&pup.activity!=='roll'&&

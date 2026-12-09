@@ -564,3 +564,7 @@ main 775212b 기준. 숲 네 방향의 윤곽과 밀도를 다르게 하고 물�
 ### 2026-12-08 — 북극 물범이 멈춘 주인공 주위를 돌며 놀기
 - 기준 main 7d469af. dist/game/arctic-landing.js에서 주인공이 5초간 정지하면 빙판 위에서 주변을 돌고, 짧게 멈춰 눈 깜빡이기·구르기·고개 갸웃하기를 번갈아 한다. 주인공이 다시 걸으면 기존 행동으로 복귀한다.
 - tests/arctic-seal.mjs에서 중앙·모서리·부두 정지와 이동 재개를 검사했다. Chromium 900×680 미리보기에서 중앙과 모서리 각각 31초 확인, 최장 제자리 동작은 구르기 3.6초. 실제 휴대폰 미검수.
+
+### 2026-12-09 북극행 물범 표시 순서
+
+main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render/harp-seal-sprite.js에서 재사용한다. render/arctic-landing.js에서 옛 그림 대체 표시를 제거하고 index.html 캐시 버전을 변경했다. tests/camera.cjs, tests/arctic-seal-sprite.mjs 및 전체 자동 검사 통과. seal-preload-1 Chromium 640×480 미리보기에서 역으로 위치 지정 후 승차, 시간 가속, 내리기 클릭으로 확인. 승차 시 10장 요청, 첫 그림 right.png, 하차 후 보행 정상. 실제 휴대폰 미검수. 배포 상태는 작업 일지 참조.

@@ -2,7 +2,7 @@ import {addCottonField} from './render/cotton-field.js';
 import {drawGroundShadow} from './render/ground-shadow.js';
 import {visitorStep,passageTraffic} from './game/visitor-avoidance.js?v=narrow-yield-1';
 import {createArcticLanding,returnToArcticTram,stepArctic,turnOnIce,tapOnIce,APPROACH_START} from './game/arctic-landing.js';
-import {drawArctic} from './render/arctic-landing.js';
+import {drawArctic,preloadHarpSeal} from './render/arctic-landing.js';
 import {forestHeight,hillPick} from './game/forest-hills.js';
 import {drawHills} from './render/forest-hills.js?v=forest-no-dens-1';
 import {addGardenLayers,bankRocks} from './render/pond-garden.js?v=solid-rocks-1';
@@ -121,6 +121,7 @@ function boardTram(name){
   if(ride||name!==selectedDestination||!nearBoardingDoor())return;
   keys.clear();
   player.walking=false;
+  if(name==='북극')preloadHarpSeal();
   ride={name,elapsed:0,arrived:false,windowView:false,yaw:.36,pitch:.02,drag:null};
   ride.boarding={start:{x:player.x,z:player.z},time:0,last:null,landedAt:null};
   rideDialog.classList.add('boarding');
