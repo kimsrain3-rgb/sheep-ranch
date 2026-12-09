@@ -1,4 +1,4 @@
-import {frameMeter} from './game/frame-meter.js';
+import {frameMeter} from './game/frame-meter.js?v=rail-meter-1';
 import {addCottonField} from './render/cotton-field.js';
 import {drawGroundShadow} from './render/ground-shadow.js';
 import {visitorStep,passageTraffic} from './game/visitor-avoidance.js?v=narrow-yield-1';
@@ -29,7 +29,7 @@ import {MeadowTime} from './game/meadow-time.js?v=chosen-time-2';
 import {SheepBond} from './game/bond.js?v=night-barn';
 import {WeatherShelter} from './game/shelter.js?v=solid-buildings-2';
 import {LambPlay} from './game/lamb-play.js?v=solid-buildings-2';
-import {workshopEye,warmWorkshop,workshopReady,setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=workshop-scale-8';
+import {workshopEye,warmWorkshop,workshopReady,setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=mobile-buffer-1';
 import {windmillStage,windmillStatus,windmillCountdown,windmillOpeningLabel} from './game/windmill-construction.js?v=countdown-1';
 import {drawWeather,drawFriendBadge} from './render/weather.js?v=night-barn';
 import {setupMeadowPanel} from './meadow-panel.js?v=chosen-time-2';
@@ -826,7 +826,10 @@ function drawOutdoorScenery(interiorKind,showVisitor=true){
   if(timed)timed('land',()=>background(showGrove));else background(showGrove);
   const railwayVisible=Math.hypot(view.target.x-TRAM_STATION.x,view.target.z-TRAM_STATION.z)<115;
   const railwayLighting={snow:atmosphere.kind==='snow',night:atmosphere.night,label:false};
-  if(railwayVisible)drawBuilding3D(c,'tram-track',project,view,W,H,{...railwayLighting,shadow:false});
+  if(railwayVisible){
+    const draw=()=>drawBuilding3D(c,'tram-track',project,view,W,H,{...railwayLighting,shadow:false});
+    if(timed)timed('rail',draw);else draw();
+  }
   if(!interiorKind)drawMarker();
   const petFocus=!interiorKind&&interaction.active?.kind==='pet'&&interaction.active.phase==='playing'?interaction.active.animal:null;
   const lowPet=interiorKind?null:kneelingForestPet();
