@@ -28,7 +28,7 @@ import {MeadowTime} from './game/meadow-time.js?v=chosen-time-2';
 import {SheepBond} from './game/bond.js?v=night-barn';
 import {WeatherShelter} from './game/shelter.js?v=solid-buildings-2';
 import {LambPlay} from './game/lamb-play.js?v=solid-buildings-2';
-import {setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=tripo-workshop-4';
+import {workshopEye,warmWorkshop,workshopReady,setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=workshop-continuity-7';
 import {windmillStage,windmillStatus,windmillCountdown,windmillOpeningLabel} from './game/windmill-construction.js?v=countdown-1';
 import {drawWeather,drawFriendBadge} from './render/weather.js?v=night-barn';
 import {setupMeadowPanel} from './meadow-panel.js?v=chosen-time-2';
@@ -380,7 +380,13 @@ function centerView(){
     const kind=barnVisit.inside?'barn':lodgeVisit.inside?'lodge':farmVisit.kind;
     if(kind==='lodge'&&frameLodgeStairs(view,lodgeVisit,player,W,H,t))return;
     if(kind==='lodge')followRoomVisitor(view,player,kind,lodgeVisit.floor,W,H,lodgeVisit.elevation,t<view.settleUntil?t:null);
-    else followRoomVisitor(view,player,kind,1,W,H);
+    else {
+      followRoomVisitor(view,player,kind,1,W,H);
+      if(kind==='workshop'){
+        view.orbitFocal=Math.min(W*.54,655)*view.zoom/1.4;
+        view.orbitPitch=view.pitch+.07+.27*Math.abs(Math.sin(view.yaw));
+      }
+    }
     return;
   }
   const target=interaction.cameraTarget(player);
@@ -661,6 +667,10 @@ function update(dt){
   }
   if(walkingToHammock&&Math.hypot(player.x-CONFIG.hammock.x,player.z-CONFIG.hammock.z)<=.08)lieInHammock();
   $('workshop-enter').hidden=!(started&&!farmVisit.inside&&!barnVisit.inside&&!lodgeVisit.inside&&!farmVisit.trip&&!barnVisit.trip&&!lodgeVisit.trip&&!millMode&&!seated&&!hammocking&&Math.hypot(player.x-8,player.z-81)<11);
+  if(!$('workshop-enter').hidden&&typeof workshopReady==='function'){
+    const label=workshopReady()?'뜨개공방 들어가기':workshopError?'공방 다시 불러오기':'공방 불러오는 중…';
+    if($('workshop-enter').textContent!==label)$('workshop-enter').textContent=label;
+  }
   const farmTransition=farmVisit.trip==='enter'&&farmVisit.kind==='shed'&&waitingForDoor(player)?null:farmVisit.tick(player);
   if(farmTransition){
     if(farmTransition==='blocked')notify('그곳으로 가는 길이 막혀 있어요. 다른 위치에서 다시 걸어가요.');
@@ -1683,7 +1693,7 @@ function renderRoomOutlook(kind,elevation=0){
   const roomView=view;
   c.save();
   try{
-    if(kind!=='lodge'){
+    if(kind!=='lodge'&&kind!=='workshop'){
       c.fillStyle=atmosphere.night?'#584c39':'#b4a17e';
       c.fillRect(0,0,W,H);
       if(!clipRoomDoorway(c,kind,roomView,W,H))return;
@@ -1695,6 +1705,10 @@ function renderRoomOutlook(kind,elevation=0){
     lookoutView.target.x=door.x+roomView.target.x;
     lookoutView.target.z=door.z+roomView.target.z;
     view=lookoutView;
+    if(kind==='workshop'){
+      const eye=workshopEye(roomView.basis(W,H));
+      lookoutView.target.x=eye.x;lookoutView.target.z=eye.z;lookoutView.eyeHeight=eye.height;
+    }
     drawOutdoorScenery(kind);
     drawWeather(c,W,H,t,atmosphere);
   }finally{
@@ -1762,7 +1776,23 @@ if(typeof document.querySelectorAll==='function')chat=setupShepherdChat({
 });
 
 
+let workshopError=false;
+function prepareWorkshop(){
+  workshopError=false;
+  return warmWorkshop().then(building=>{workshopError=!building;return building;});
+}
+if(typeof warmWorkshop==='function'&&typeof window!=='undefined'&&window.location?.protocol?.startsWith('http')){
+  const direct=new URLSearchParams(location.search).get('start')==='workshop';
+  const cover=direct?$('workshop-loading'):null;
+  if(cover)cover.hidden=false;
+  prepareWorkshop().finally(()=>{if(cover)cover.hidden=true;});
+}
 function goFarmRoom(kind){
+  if(kind==='workshop'&&typeof workshopReady==='function'&&!workshopReady()){
+    notify('뜨개공방을 불러오고 있어요.');
+    prepareWorkshop().then(ok=>notify(ok?'공방이 준비됐어요. 공방을 눌러 들어가세요.':'공방을 불러오지 못했어요. 다시 눌러 주세요.'));
+    return;
+  }
   if(!started)start();
   if(barnVisit.inside||lodgeVisit.inside||farmVisit.inside){notify('지금 있는 건물에서 나온 뒤 걸어가요.');return;}
   if(hammocking||seated){notify('자리에서 일어난 뒤 걸어가요.');return;}

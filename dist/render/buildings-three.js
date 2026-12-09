@@ -1,4 +1,4 @@
-import {makeWorkshop} from './knitting-workshop.js';
+import {drawWorkshopCanvas} from './workshop-canvas.js';
 import {ROOM_DOORS} from '../game/doorway.js';
 import {FLIGHT,LODGE_ROOM} from '../game/lodge-layout.js?v=lodge-hearth-1';
 import {createLodgeRoomModel} from './lodge-room-model.js?v=lodge-hearth-1';
@@ -131,7 +131,7 @@ export class BuildingRenderer{
     this.roomLight=new THREE.AmbientLight('#fff0d2',0);
     this.sun=new THREE.DirectionalLight('#fff0cf',2.2);this.sun.position.set(-35,65,45);
     this.scene.add(this.ambient,this.sun,this.roomLight);
-    this.buildings={workshop:prepareBuilding(makeWorkshop(),{x:8,z:84},true),barn:prepareBuilding(createBarnModel(),buildingOrigin('barn')),lodge:prepareBuilding(createLodgeModel(false),buildingOrigin('lodge')),coop:prepareBuilding(createCoopModel(),buildingOrigin('coop'))};
+    this.buildings={barn:prepareBuilding(createBarnModel(),buildingOrigin('barn')),lodge:prepareBuilding(createLodgeModel(false),buildingOrigin('lodge')),coop:prepareBuilding(createCoopModel(),buildingOrigin('coop'))};
     this.railwayReady=false;
     const lodge=this.buildings.lodge;
     lodge.staticFaces=lodge.faces;
@@ -145,35 +145,60 @@ export class BuildingRenderer{
     this.setLodgeDoor(0);
     this.setMillStage(windmillStage());
   }
-  loadWorkshop(building){
-    if(building.loading)return;
-    building.loading=true;
-    // Keep the procedural geometry for the Canvas renderer and slow connections.
-    import('../vendor/three/loaders/GLTFLoader.js')
+  loadWorkshop(){
+    if(this.workshopPromise)return this.workshopPromise;
+    this.workshopPromise=import('../vendor/three/loaders/GLTFLoader.js')
       .then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL('../assets/knitting-workshop.glb',import.meta.url).href))
-      .then(({scene})=>{
-        const model=new THREE.Group();
-        model.add(scene);
-        scene.rotation.y=-Math.PI/2;
-        const box=new THREE.Box3().setFromObject(scene,true);
-        const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-        const scale=Math.min(12.2/size.x,9.2/size.z);
-        model.scale.setScalar(scale);
-        scene.position.sub(new THREE.Vector3(center.x,box.min.y,center.z));
-        model.position.set(8,0,-85.6);
-        model.userData=building.model.userData;
-        model.visible=false;
-        const workshopDepth=workshopSurface(model);
-        building.workshopDepth=workshopDepth;
-        this.scene.remove(building.model);
-        this.scene.add(model);
-        building.model=model;
-        const bounds=new THREE.Box3().setFromObject(model,true);
-        building.bounds=bounds;
-        building.corners=[];
-        for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])building.corners.push([x,-z,y]);
-        this.caches.delete('workshop');
-      }).catch(error=>console.warn('Workshop fallback',error));
+      .then(({scene})=>this.installWorkshop(scene))
+      .catch(error=>{
+        this.workshopPromise=null;
+        console.warn('Workshop load failed',error);
+        return null;
+      });
+    return this.workshopPromise;
+  }
+  installWorkshop(scene){
+    const building={origin:{x:8,z:81},corners:[]};
+    const model=new THREE.Group();
+    model.add(scene);
+    scene.rotation.y=-Math.PI/2;
+    const box=new THREE.Box3().setFromObject(scene,true);
+    const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    const scale=Math.min(12.2/size.x,9.2/size.z);
+    model.scale.setScalar(scale);
+    scene.position.sub(new THREE.Vector3(center.x,box.min.y,center.z));
+    model.position.set(8,0,-85.6);
+    model.userData={kind:'workshop',spec:{width:12.2,depth:9.2},palette:{}};
+    model.visible=false;
+    const workshopDepth=workshopSurface(model);
+    building.workshopDepth=workshopDepth;
+
+    this.scene.add(model);
+    building.model=model;
+    const bounds=new THREE.Box3().setFromObject(model,true);
+    building.bounds=bounds;
+    building.corners=[];
+    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])building.corners.push([x,-z,y]);
+    this.caches.delete('workshop');
+    this.buildings.workshop=building;
+    return building;
+  }
+  drawWorkshop(c,basis,crop,W,H,options,inside){
+    const building=this.buildings.workshop;
+    if(!building)return;
+    const eye=inside?workshopEye(basis):basis;
+    const near=inside ? .055 : .8;
+    this.initialise();
+    this.ambient.intensity=options.night?.85:2.1;
+    this.sun.intensity=options.night?.45:2.2;
+    this.roomLight.intensity=inside?1.2:0;
+    if(this.renderer&&!this.lost){
+      try{
+        this.drawWebGL(c,building,inside?'room-workshop':'workshop',eye,crop,W,H,{...options,near});
+        return;
+      }catch{this.lost=true;this.caches.clear();}
+    }
+    drawWorkshopCanvas(c,building,eye,crop,near,options.night,this.createCanvas);
   }
   setLodgeDoor(open){
     const lodge=this.buildings.lodge,step=Math.round(open*30);
@@ -347,8 +372,13 @@ export class BuildingRenderer{
     if(kind==='tram-track')this.prepareRailway();
     const building=this.buildings[kind];if(!building)return null;
     const basis=view.basis(W,H),crop=buildingScreenBounds(building,project,basis,W,H);if(!crop)return null;
+    if(kind==='workshop'){
+      c.save();
+      if(options.shadow!==false)this.drawShadow(c,building,project,basis);
+      this.drawWorkshop(c,basis,crop,W,H,options,false);c.restore();
+      return {x:(crop.left+crop.right)/2,y:crop.bottom,w:crop.right-crop.left,h:crop.bottom-crop.top};
+    }
     this.initialise();this.appearance(building,options);this.roomLight.intensity=0;
-    if(kind==='workshop'&&this.renderer&&!this.lost)this.loadWorkshop(building);
     c.save();if(options.shadow!==false)this.drawShadow(c,building,project,basis);
     let mode='three-mesh-canvas';
     if(this.renderer&&!this.lost){
@@ -360,6 +390,7 @@ export class BuildingRenderer{
     return {x:(crop.left+crop.right)/2,y:crop.bottom,w:crop.right-crop.left,h:crop.bottom-crop.top};
   }
   drawInterior(c,kind,view,W,H,options={}){
+    if(kind==='workshop')return this.drawWorkshop(c,view.basis(W,H),{x:0,y:0,w:W,h:H},W,H,options,true);
     if(kind==='tram')this.prepareRailway();
     else if(!this.rooms.has(kind)){
       const room=prepareBuilding(createFarmRoomModel(kind),{x:0,z:0});
@@ -446,7 +477,18 @@ export class BuildingRenderer{
   }
 }
 
+// The walkable alcove is recessed behind the porch, above the raised timber deck.
+// Convert room controls to the original exterior coordinates without swapping scenes.
+export function workshopEye(b){
+  return {...b,x:8.50+b.x/3.7,z:84.64+b.z/5.25,height:1.15+b.height/2.55};
+}
 let shared=null;
+export function warmWorkshop(){
+  shared??=new BuildingRenderer();
+  return shared.loadWorkshop();
+}
+export function workshopReady(){return !!shared?.buildings.workshop;}
+
 export function setTramBoardingDoor(open){shared??=new BuildingRenderer();shared.setBoardingDoor(open);}
 export function setTramDestination(destination){shared??=new BuildingRenderer();shared.setTramDestination(destination);}
 export function drawBuilding3D(...args){shared??=new BuildingRenderer();return shared.draw(...args);}
@@ -463,7 +505,7 @@ export function getBuildingOcclusionMeshes({snow=false,millTime,lodgeDoor=0}={})
   shared.setMillStage(windmillStage());
   if(millTime!==undefined&&shared.buildings.windmill.stage===10)shared.turnSails(millTime);
   return Object.values(shared.buildings).filter(building=>building.model.userData.kind!=='tram-track').map(building=>{
-    if(building.workshopDepth&&shared.renderer&&!shared.lost)return building.workshopDepth;
+    if(building.workshopDepth)return building.workshopDepth;
     const key=snow?'snowOcclusion':'dryOcclusion';
     return building[key]??={kind:building.model.userData.kind,near:.8,skipNearCrossing:building.model.userData.kind==='barn',polygons:building.faces.filter(face=>(!face.snow||snow)&&!face.material.transparent).map(face=>face.points)};
   });
