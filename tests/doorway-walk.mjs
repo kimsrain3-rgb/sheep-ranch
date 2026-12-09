@@ -87,7 +87,7 @@ assert.equal(coop.trip,null,'a touch hitting the wall alongside the door cannot 
 const balcony=game.enter('lodge',2);
 tap(0,-11);
 assert.equal(balcony.trip,null,'balcony view cannot be used as a ground-floor exit');
-console.log('Touch walking through four open doors, indoor retargeting, walls and balcony passed.');
+console.log('Touch walking through all walkable doors, indoor retargeting, walls and balcony passed.');
 
 for(const [w,h] of [[390,760],[900,390],[1000,700]]){
   globalThis.innerWidth=w;globalThis.innerHeight=h;game.resize();

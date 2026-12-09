@@ -14,7 +14,7 @@ import {trailX,inGrove,clearTrunks,groveRoute,firs,birches} from './game/fir-gro
 import {addBirchLayers,drawForestFloor,addForestLayers,groveVisible} from './render/fir-grove.js?v=fox-color-75';
 import {frameLodgeStairs,followRoomVisitor,roomVisitorProjection} from './game/room-follow.js?v=coop-circle-1';
 import {groundThroughDoor} from './game/doorway.js';
-import {BuildingOcclusion,spriteBounds} from './render/occlusion.js?v=visible-picking-1';
+import {BuildingOcclusion,spriteBounds} from './render/occlusion.js?v=visible-picking-4';
 import {LodgeInteriorView} from './game/lodge-camera.js?v=lodge-eyes-2';
 import {BarnVisit} from './game/barn.js?v=doorway-walk-1';
 import {BarnInteriorView} from './game/barn-camera.js?v=zoom500';
@@ -28,7 +28,7 @@ import {MeadowTime} from './game/meadow-time.js?v=chosen-time-2';
 import {SheepBond} from './game/bond.js?v=night-barn';
 import {WeatherShelter} from './game/shelter.js?v=solid-buildings-2';
 import {LambPlay} from './game/lamb-play.js?v=solid-buildings-2';
-import {setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=tram-station-1';
+import {setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=tripo-workshop-4';
 import {windmillStage,windmillStatus,windmillCountdown,windmillOpeningLabel} from './game/windmill-construction.js?v=countdown-1';
 import {drawWeather,drawFriendBadge} from './render/weather.js?v=night-barn';
 import {setupMeadowPanel} from './meadow-panel.js?v=chosen-time-2';
@@ -660,6 +660,7 @@ function update(dt){
     else marker=null;
   }
   if(walkingToHammock&&Math.hypot(player.x-CONFIG.hammock.x,player.z-CONFIG.hammock.z)<=.08)lieInHammock();
+  $('workshop-enter').hidden=!(started&&!farmVisit.inside&&!barnVisit.inside&&!lodgeVisit.inside&&!farmVisit.trip&&!barnVisit.trip&&!lodgeVisit.trip&&!millMode&&!seated&&!hammocking&&Math.hypot(player.x-8,player.z-81)<11);
   const farmTransition=farmVisit.trip==='enter'&&farmVisit.kind==='shed'&&waitingForDoor(player)?null:farmVisit.tick(player);
   if(farmTransition){
     if(farmTransition==='blocked')notify('그곳으로 가는 길이 막혀 있어요. 다른 위치에서 다시 걸어가요.');
@@ -672,7 +673,7 @@ function update(dt){
       notify(farmVisit.inside?`${FARM_ROOMS[farmVisit.kind].title} 안에 들어왔어요. 바닥을 눌러 걸으며 둘러보세요.`:'문을 지나 목장으로 나왔어요.');
     }
   }
-  if(farmVisit.inside)$('farm-room-status').textContent=farmVisit.kind==='coop'?`닭장 · 쉬는 닭 ${companions.coopInside} / ${companions.chickens.length}`:'창고 · 건초와 목장 도구';
+  if(farmVisit.inside)$('farm-room-status').textContent=farmVisit.kind==='coop'?`닭장 · 쉬는 닭 ${companions.coopInside} / ${companions.chickens.length}`:farmVisit.kind==='workshop'?'뜨개공방 · 실타래와 물레':'창고 · 건초와 목장 도구';
   const transition=barnVisit.tick(player);
   if(transition){
     interaction.cancel(view);keys.clear();selected=null;marker=null;feeding=false;
@@ -830,7 +831,7 @@ function drawOutdoorScenery(interiorKind,showVisitor=true){
     });
   }
   addCottonField(layers,c,project,path);
-  layers.push({x:8,z:84,draw:()=>drawBuilding3D(c,'workshop',project,view,W,H,railwayLighting)});
+  layers.push({x:8,z:84,building:'workshop',draw:()=>drawBuilding3D(c,'workshop',project,view,W,H,railwayLighting)});
   addBirchLayers(layers,c,project,W,H);
   if(showGrove)addForestLayers(layers,c,project,W,H,t,view.yaw,forestPet);
   for(const a of meadowTrees)layers.push({
@@ -1056,6 +1057,7 @@ function start(){
   $('welcome').hidden=true;
   view.zoom=1.65;
   const spawn=new URLSearchParams(location.search).get('start');
+  if(spawn==='workshop'){Object.assign(player,{x:8,z:74,tx:8,tz:74});view.yaw=0;view.pitch=.18;view.zoom=1.85;}
   if(spawn==='station'){
     const x=TRAM_STATION.entrance.x-6,z=TRAM_STATION.entrance.z-3;
     Object.assign(player,{x,z,tx:x,tz:z,headingX:1,headingZ:0});
@@ -1307,7 +1309,7 @@ function tapWorld(screenX,screenY){
   const building=buildingOcclusion.buildingAt(x,y);
   if(building==='windmill'){visitWindmill();return;}
   if(building==='barn'){goBarn();return;}
-  if(building==='coop'||building==='shed'){goFarmRoom(building);return;}
+  if(building==='coop'||building==='shed'||building==='workshop'){goFarmRoom(building);return;}
   if(building==='lodge'){goLodge();return;}
   interaction.cancel(view);
   interaction.supplyTrip=false;
@@ -1783,6 +1785,7 @@ function renderInsideFarmRoom(){
   $('sheep-label').hidden=true;
   if(t>toastUntil)$('toast').style.opacity=0;
 }
+$('workshop-enter').onclick=()=>goFarmRoom('workshop');
 $('coop-enter').onclick=()=>goFarmRoom('coop');
 $('shed-enter').onclick=()=>goFarmRoom('shed');
 $('farm-room-leave').onclick=()=>{farmVisit.requestExit(player);keys.clear();marker={x:0,z:.55};notify('문으로 걸어가 목장으로 나가요.');};

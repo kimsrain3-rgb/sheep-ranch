@@ -20,6 +20,25 @@ export class BuildingOcclusion{
       if(!source)continue;
       this.currentOwner=this.sourceIds.size+1;this.sourceIds.set(source.kind??source,this.currentOwner);
       this.region={id:this.currentOwner,left:Infinity,top:Infinity,right:-Infinity,bottom:-Infinity,maxInverse:0};
+      // Project shared GLB vertices once. Only near-plane intersections need clipping.
+      let polygons=source.polygons;
+      if(source.indices){
+        const {vertices,indices,projected}=source,cutoff=source.near??near;
+        polygons=[];
+        for(let i=0;i<vertices.length;i++){
+          const v=vertices[i],q=projected[i],dx=v[0]-basis.x,dz=v[1]-basis.z;
+          const f=dx*basis.sy+dz*basis.cy,h=v[2]-basis.height,d=f*basis.cp-h*basis.sp;
+          q.inverse=d>=cutoff?1/d:0;
+          q.x=(basis.cx+(dx*basis.cy-dz*basis.sy)*basis.f*q.inverse)*this.scale;
+          q.y=(basis.screenY-(h*basis.cp+f*basis.sp)*basis.f*q.inverse)*this.scale;
+        }
+        for(let i=0;i<indices.length;i+=3){
+          const a=projected[indices[i]],b=projected[indices[i+1]],c=projected[indices[i+2]];
+          if(a.inverse&&b.inverse&&c.inverse){
+            if((a.x-b.x)*(c.y-b.y)-(a.y-b.y)*(c.x-b.x)>0)this.triangle(a,b,c);
+          }else if(a.inverse||b.inverse||c.inverse)polygons.push([vertices[indices[i]],vertices[indices[i+1]],vertices[indices[i+2]]]);
+        }
+      }
       if(source.billboard){
         const origin=transform([source.x,source.z,0]);
         if(origin.depth>=near){
@@ -29,7 +48,7 @@ export class BuildingOcclusion{
             for(let i=1;i<points.length-1;i++)this.triangle(points[0],points[i],points[i+1]);
           }
         }
-      }else for(const polygon of source.polygons){
+      }else for(const polygon of polygons){
         const points=polygon.map(transform),cutoff=source.near??near;
         if(source.skipNearCrossing&&points.some(p=>p.depth<cutoff))continue;
         const clipped=[];let previous=points.at(-1);

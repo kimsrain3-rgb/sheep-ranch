@@ -1,6 +1,7 @@
 // Interior coordinates use z=0 for the front wall and positive z inside.
 export const ROOM_DOORS={
   barn:{halfWidth:3.1,height:3.5},
+  workshop:{halfWidth:1,height:2.6},
   coop:{halfWidth:1,height:2.6},
   shed:{halfWidth:1,height:2.6},
   lodge:{halfWidth:1.1,height:3.1}

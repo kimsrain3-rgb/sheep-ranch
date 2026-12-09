@@ -15,6 +15,7 @@ function cameraFits(kind,floor,x,z,elevation){
     return lodgeWalkable({x,z},elevation>=3.05?2:1);
   }
   if(kind==='barn')return z>=.35&&z<=17.65&&Math.abs(x)<=(z>1.5&&z<16.6?2.75:9.1);
+  if(kind==='workshop')return z>=.35&&z<=7.98&&Math.abs(x)<=2.85;
   const room=FARM_ROOMS[kind];
   const back=kind==='shed'?room.depth-1:room.depth; // Leave room for the rear tool shelf.
   return z>=.35&&z<=back&&Math.abs(x)<=(z>1.3?1.45:room.halfWidth);

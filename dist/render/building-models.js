@@ -6,6 +6,7 @@ import * as THREE from '../vendor/three/three.module.js';
 export const BUILDING_SPECS=Object.freeze({
   barn:Object.freeze({width:19.3,depth:18,eave:4.5,ridge:8.2}),
   lodge:Object.freeze({width:11.2,depth:13.5,eave:8.2,ridge:11.2}),
+  workshop:Object.freeze({width:9,depth:9,eave:4.5,ridge:6.4}),
   coop:Object.freeze({width:7.6,depth:9,eave:3.7,ridge:5.9}),
   shed:Object.freeze({width:9.4,depth:11,eave:4.2,ridge:6.2})
 });
@@ -303,7 +304,7 @@ export function createBarnRoomModel(){
 }
 
 export function createFarmRoomModel(kind){
-  if(!['coop','shed'].includes(kind))throw Error('Unknown farm room');
+  if(!['coop','shed','workshop'].includes(kind))throw Error('Unknown farm room');
   const b=builder(kind),p=b.palette,{box,beam}=b,spec=BUILDING_SPECS[kind];
   const w=spec.width,d=spec.depth,h=spec.eave,wall=kind==='coop'?p.trim:p.wall;
   box('room floor',0,.03,d/2,w,.12,d,p.trim);
@@ -321,7 +322,34 @@ export function createFarmRoomModel(kind){
     for(const y of [1.52,2.25,2.98])box('inside window sill',x-side*.04,y,z,.14,.08,1.8,p.frame);
   }
   for(const x of [-1.03,1.03])box('inside door jamb',x,1.35,.05,.12,2.7,.17,p.door);
-  if(kind==='coop'){
+  if(kind==='workshop'){
+    const {material,sphere,add}=b;
+    const wool=['#e6c9a1','#ad6255','#829988','#e4dcca','#b89051','#647e8c'].map((v,i)=>material('wool '+i,v));
+    const oak=material('walnut','#674630'),linen=material('linen','#f3dfb9');
+    const ball=(x,y,z,i)=>{sphere('yarn ball',x,y,z,.245,.225,.22,wool[i%6]);box('paper band',x,y,z,.115,.34,.425,linen);};
+    for(const x of [-4.25,4.25])for(const z of [.4,3.2,5.7,8.6])box('post',x,2.2,z,.22,4.4,.22,oak);
+    for(let i=0;i<21;i++)box('rug stripe',0,.117,2.1+i*.22,3.6,.018,.221,wool[i%10===0?1:i%5===0?4:i%2?2:5]);
+    for(const x of [-1.68,1.68])box('woven edge',x,.131,4.3,.075,.01,4.62,linen);
+    for(const x of [-3.2,-1.6,0,1.6,3.2])box('cubicle divider',x,1.68,8.54,.1,3.22,.71,oak);
+    for(let j=0;j<5;j++){
+      box('yarn shelf',0,.34+j*.72,8.53,6.55,.1,.8,oak);
+      if(j<4)for(let k=0;k<12;k++)ball(-2.93+k*.532,.62+j*.72,8.45,Math.floor(k/3)+j*2);
+    }
+    for(const x of [-3.15,-4.03])for(const z of [2.5,5.9])box('bench leg',x,.65,z,.13,1.14,.13,oak);
+    box('worktable',-3.6,1.25,4.2,1.32,.16,3.95,p.wood);
+    for(let i=0;i<4;i++)ball(-3.6,1.56,3+i*.53,i);
+    for(const z of [5.35,5.5])beam('needle',[-4,1.37,z],[-3.17,1.37,z+.32],.045,linen);
+    for(let i=0;i<5;i++)box('folded fabric',3.65,.27+i*.235,6.6,1.32,.23,1.8,wool[i]);
+    add(new THREE.TorusGeometry(1.02,.075,8,40),oak,'spinning wheel',3.58,1.56,4.9,[0,Math.PI/2,0]);
+    for(let i=0;i<12;i++){const a=i*Math.PI/6;beam('spoke',[3.58,1.56,4.9],[3.58,1.56+Math.cos(a),4.9+Math.sin(a)],.055,p.wood);}
+    sphere('hub',3.58,1.56,4.9,.21,.17,.17,oak);
+    for(const z of [4.25,5.55])beam('wheel stand',[3.36,.12,z],[3.36,1.58,4.9],.14,oak);
+    for(const x of [-2,2]){
+      beam('pendant cord',[x,h,4.4],[x,3.55,4.4],.04,oak);
+      add(new THREE.CylinderGeometry(.16,.44,.38,12),p.straw,'lamp shade',x,3.42,4.4);
+      sphere('lamp',x,3.2,4.4,.16,.15,.16,linen);
+    }
+  }else if(kind==='coop'){
     for(const z of [3.5,5.4,7.3]){
       box('nest back',-2.8,1,z,.14,1.5,1.5,p.wood);
       for(const dz of [-.72,.72])box('nest side',-2.2,1,z+dz,1.3,1.5,.09,p.wood);

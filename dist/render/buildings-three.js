@@ -145,6 +145,36 @@ export class BuildingRenderer{
     this.setLodgeDoor(0);
     this.setMillStage(windmillStage());
   }
+  loadWorkshop(building){
+    if(building.loading)return;
+    building.loading=true;
+    // Keep the procedural geometry for the Canvas renderer and slow connections.
+    import('../vendor/three/loaders/GLTFLoader.js')
+      .then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL('../assets/knitting-workshop.glb',import.meta.url).href))
+      .then(({scene})=>{
+        const model=new THREE.Group();
+        model.add(scene);
+        scene.rotation.y=-Math.PI/2;
+        const box=new THREE.Box3().setFromObject(scene,true);
+        const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+        const scale=Math.min(12.2/size.x,9.2/size.z);
+        model.scale.setScalar(scale);
+        scene.position.sub(new THREE.Vector3(center.x,box.min.y,center.z));
+        model.position.set(8,0,-85.6);
+        model.userData=building.model.userData;
+        model.visible=false;
+        const workshopDepth=workshopSurface(model);
+        building.workshopDepth=workshopDepth;
+        this.scene.remove(building.model);
+        this.scene.add(model);
+        building.model=model;
+        const bounds=new THREE.Box3().setFromObject(model,true);
+        building.bounds=bounds;
+        building.corners=[];
+        for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])building.corners.push([x,-z,y]);
+        this.caches.delete('workshop');
+      }).catch(error=>console.warn('Workshop fallback',error));
+  }
   setLodgeDoor(open){
     const lodge=this.buildings.lodge,step=Math.round(open*30);
     if(lodge.doorStep===step)return;
@@ -318,6 +348,7 @@ export class BuildingRenderer{
     const building=this.buildings[kind];if(!building)return null;
     const basis=view.basis(W,H),crop=buildingScreenBounds(building,project,basis,W,H);if(!crop)return null;
     this.initialise();this.appearance(building,options);this.roomLight.intensity=0;
+    if(kind==='workshop'&&this.renderer&&!this.lost)this.loadWorkshop(building);
     c.save();if(options.shadow!==false)this.drawShadow(c,building,project,basis);
     let mode='three-mesh-canvas';
     if(this.renderer&&!this.lost){
@@ -432,7 +463,25 @@ export function getBuildingOcclusionMeshes({snow=false,millTime,lodgeDoor=0}={})
   shared.setMillStage(windmillStage());
   if(millTime!==undefined&&shared.buildings.windmill.stage===10)shared.turnSails(millTime);
   return Object.values(shared.buildings).filter(building=>building.model.userData.kind!=='tram-track').map(building=>{
+    if(building.workshopDepth&&shared.renderer&&!shared.lost)return building.workshopDepth;
     const key=snow?'snowOcclusion':'dryOcclusion';
     return building[key]??={kind:building.model.userData.kind,near:.8,skipNearCrossing:building.model.userData.kind==='barn',polygons:building.faces.filter(face=>(!face.snow||snow)&&!face.material.transparent).map(face=>face.points)};
   });
+}
+
+// World-space vertices of the rendered GLB, including its centering and scale.
+export function workshopSurface(model){
+  model.updateMatrixWorld(true);
+  const vertices=[],indices=[],v=new THREE.Vector3();
+  model.traverse(node=>{
+    if(!node.isMesh)return;
+    const {attributes:{position},index}=node.geometry,base=vertices.length;
+    for(let i=0;i<position.count;i++){
+      v.fromBufferAttribute(position,i).applyMatrix4(node.matrixWorld);
+      vertices.push([v.x,-v.z,v.y]);
+    }
+    for(let i=0;i<(index?.count??position.count);i++)indices.push(base+(index?index.getX(i):i));
+  });
+  return {kind:'workshop',near:.8,vertices,indices:new Uint32Array(indices),polygons:[],
+    projected:vertices.map(()=>({x:0,y:0,inverse:0}))};
 }
