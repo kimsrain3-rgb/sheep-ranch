@@ -326,7 +326,7 @@ export class BuildingRenderer{
     }
   }
   drawWebGL(c,building,kind,basis,crop,W,H,options){
-    const ratio=Math.min(globalThis.devicePixelRatio||1,1.5,Math.sqrt(1800000/(crop.w*crop.h)));
+    const ratio=Math.min(globalThis.devicePixelRatio||1,c.getTransform?.()?.a||1.5,1.5,Math.sqrt(1800000/(crop.w*crop.h)));
     const width=Math.max(1,Math.ceil(crop.w*ratio)),height=Math.max(1,Math.ceil(crop.h*ratio));
     const key=[W,H,width,height,crop.x,crop.y,crop.w,crop.h,basis.x,basis.z,basis.height,basis.sy,basis.cy,basis.sp,basis.cp,basis.f,building.step,!!options.night,!!options.snow,options.near??.8,options.slabNear??0].join('|');
     let cache=this.caches.get(kind);

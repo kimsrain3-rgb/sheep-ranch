@@ -1,3 +1,4 @@
+import {frameMeter} from './game/frame-meter.js';
 import {addCottonField} from './render/cotton-field.js';
 import {drawGroundShadow} from './render/ground-shadow.js';
 import {visitorStep,passageTraffic} from './game/visitor-avoidance.js?v=narrow-yield-1';
@@ -28,7 +29,7 @@ import {MeadowTime} from './game/meadow-time.js?v=chosen-time-2';
 import {SheepBond} from './game/bond.js?v=night-barn';
 import {WeatherShelter} from './game/shelter.js?v=solid-buildings-2';
 import {LambPlay} from './game/lamb-play.js?v=solid-buildings-2';
-import {setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=tripo-workshop-4';
+import {setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=mobile-meter-1';
 import {windmillStage,windmillStatus,windmillCountdown,windmillOpeningLabel} from './game/windmill-construction.js?v=countdown-1';
 import {drawWeather,drawFriendBadge} from './render/weather.js?v=night-barn';
 import {setupMeadowPanel} from './meadow-panel.js?v=chosen-time-2';
@@ -358,10 +359,19 @@ function notify(text){
   toastUntil=t+(isCompactViewport(W,H)?2.2:6);
   $('toast').style.opacity=1;
 }
+const perfPanel=new URLSearchParams(location.search).get('perf')==='1'?document.createElement('div'):null;
+if(perfPanel){
+  perfPanel.id='perf';
+  perfPanel.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:6px;z-index:9999;pointer-events:none;white-space:pre;background:#102622dc;color:white;padding:7px;border-radius:8px;font:11px/1.5 monospace';
+  document.body.append(perfPanel);
+}
+const meter=frameMeter(matchMedia('(pointer: coarse)').matches,perfPanel);
+const timed=meter.measure;
+document.addEventListener('visibilitychange',meter.reset);
 function resize(){
   W=innerWidth;
   H=innerHeight;
-  dpr=Math.min(devicePixelRatio||1,1.75);
+  dpr=Math.min(devicePixelRatio||1,meter.cap);
   canvas.width=W*dpr;
   canvas.height=H*dpr;
   c.setTransform(dpr,0,0,dpr,0,0);
@@ -387,9 +397,12 @@ function centerView(){
   view.target.x=target.x;
   view.target.z=target.z;
 }
+function setFlag(el,key,value){if(el[key]!==!!value)el[key]=!!value}
+function setLabel(el,value){if(el.textContent!==value)el.textContent=value}
+function setPressed(el,value){if(el.getAttribute('aria-pressed')!==value)el.setAttribute('aria-pressed',value)}
 function updateViewLabel(){
-  $('zoom-level').textContent=Math.round(view.zoom*100)+'%';
-  $('camera-home').setAttribute('aria-pressed',String(Math.abs(view.yaw)<.01));
+  setLabel($('zoom-level'),Math.round(view.zoom*100)+'%');
+  setPressed($('camera-home'),String(Math.abs(view.yaw)<.01));
 }
 function changeZoom(factor){
   interaction.cancel(view);
@@ -747,18 +760,18 @@ function onFed(a){
 }
 function updateCareUI(){
   updateViewLabel();
-  $('care-cancel').hidden=farmVisit.inside||barnVisit.inside||(lodgeVisit.inside&&!shepherd.talk)||(!shepherd.talk&&!barnVisit.trip&&!lodgeVisit.trip&&!farmVisit.trip&&!walkingToHammock&&!interaction.busy&&interaction.mode!=='milk'&&!interaction.supplyTrip);
-  $('care-cancel').textContent=shepherd.talk?(shepherd.talk.phase==='approach'?'목동에게 가기 취소':'목동과 대화 마치기'):farmVisit.trip==='enter'?`${FARM_ROOMS[farmVisit.kind].title} 가기 취소`:barnVisit.trip==='enter'?'축사 가기 취소':walkingToHammock?'해먹 가기 취소':interaction.busy?'교감 마치기':interaction.supplyTrip?'창고 가기 취소':'우유 주기 마치기';
+  setFlag($('care-cancel'),'hidden',farmVisit.inside||barnVisit.inside||(lodgeVisit.inside&&!shepherd.talk)||(!shepherd.talk&&!barnVisit.trip&&!lodgeVisit.trip&&!farmVisit.trip&&!walkingToHammock&&!interaction.busy&&interaction.mode!=='milk'&&!interaction.supplyTrip));
+  setLabel($('care-cancel'),shepherd.talk?(shepherd.talk.phase==='approach'?'목동에게 가기 취소':'목동과 대화 마치기'):farmVisit.trip==='enter'?`${FARM_ROOMS[farmVisit.kind].title} 가기 취소`:barnVisit.trip==='enter'?'축사 가기 취소':walkingToHammock?'해먹 가기 취소':interaction.busy?'교감 마치기':interaction.supplyTrip?'창고 가기 취소':'우유 주기 마치기');
   if(interaction.carrying){
-    $('feed').querySelector('strong').textContent='건초 내려놓기';
-    $('feed').disabled=hammocking;
+    setLabel($('feed').querySelector('strong'),'건초 내려놓기');
+    setFlag($('feed'),'disabled',hammocking);
   }
   else{
-    $('feed').querySelector('strong').textContent=feeding?'건초 거두기':'건초 내밀기';
-    $('feed').disabled=hammocking||interaction.busy;
+    setLabel($('feed').querySelector('strong'),feeding?'건초 거두기':'건초 내밀기');
+    setFlag($('feed'),'disabled',hammocking||interaction.busy);
   }
-  $('milk').setAttribute('aria-pressed',String(interaction.mode==='milk'));
-  $('hay').textContent=interaction.carrying?'건초를 들고 있어요':'창고에서 건초 가져오기';
+  setPressed($('milk'),String(interaction.mode==='milk'));
+  setLabel($('hay'),interaction.carrying?'건초를 들고 있어요':'창고에서 건초 가져오기');
 }
 function drawWorldLayer(layer){
   const p=layer.projected??project(layer.x??0,layer.z,layer.height);if(!p)return;
@@ -778,7 +791,8 @@ function paintWorldLayers(layers){
   const hub=project(CONFIG.windmill.x,CONFIG.windmill.entrance.z,17.8);
   const sailsInView=hub&&hub.x>-8*hub.s&&hub.x<W+8*hub.s&&hub.y>-8*hub.s&&hub.y<H+8*hub.s;
   const meshes=[...getBuildingOcclusionMeshes({snow:atmosphere.kind==='snow',millTime:sailsInView?t:undefined,lodgeDoor:entranceDoors.lodge}).filter(mesh=>visibleBuildings.has(mesh.kind)),...(visibleBuildings.has('shed')?[shedOccluder]:[])];
-  buildingOcclusion.prepare(view.basis(W,H),W,H,meshes,view===lookoutView?.12:.8);
+  const prepare=()=>buildingOcclusion.prepare(view.basis(W,H),W,H,meshes,view===lookoutView?.12:.8);
+  if(timed)timed('building',prepare);else prepare();
   layers.forEach(layer=>layer.depth=layer.projected?.depth??project(layer.x??0,layer.z,layer.height)?.depth??-1);
   layers.sort((a,b)=>b.depth-a.depth);
   visibleWildlife=layers.filter(layer=>layer.wildlife&&layer.depth>0).reverse();
@@ -788,12 +802,18 @@ function paintWorldLayers(layers){
   for(const layer of layers)if(layer.shadowRadius)drawGroundShadow(c,layer,project,basis,W,H);
   // Paint solid buildings first. Every subsequent world sprite uses their
   // actual nearest surface depth, rather than the building entrance's depth.
-  for(const layer of layers)if(layer.building)buildingOcclusion.drawBuilding(c,layer.building,()=>layer.draw());
-  for(const layer of layers)if(!layer.building&&!layer.groundCover&&layer.depth>0)drawWorldLayer(layer);
+  for(const layer of layers)if(layer.building){
+    const draw=()=>buildingOcclusion.drawBuilding(c,layer.building,()=>layer.draw());
+    if(timed)timed('building',draw);else draw();
+  }
+  for(const layer of layers)if(!layer.building&&!layer.groundCover&&layer.depth>0){
+    if(timed&&(layer.actor||layer.wildlife||layer.tree))timed(layer.actor||layer.wildlife?'actor':'tree',()=>drawWorldLayer(layer));
+    else drawWorldLayer(layer);
+  }
 }
 function drawOutdoorScenery(interiorKind,showVisitor=true){
   const showGrove=groveVisible(project,W,H);
-  background(showGrove);
+  if(timed)timed('land',()=>background(showGrove));else background(showGrove);
   const railwayVisible=Math.hypot(view.target.x-TRAM_STATION.x,view.target.z-TRAM_STATION.z)<115;
   const railwayLighting={snow:atmosphere.kind==='snow',night:atmosphere.night,label:false};
   if(railwayVisible)drawBuilding3D(c,'tram-track',project,view,W,H,{...railwayLighting,shadow:false});
@@ -832,6 +852,7 @@ function drawOutdoorScenery(interiorKind,showVisitor=true){
   }
   addCottonField(layers,c,project,path);
   layers.push({x:8,z:84,building:'workshop',draw:()=>drawBuilding3D(c,'workshop',project,view,W,H,railwayLighting)});
+  const treeStart=layers.length;
   addBirchLayers(layers,c,project,W,H);
   if(showGrove)addForestLayers(layers,c,project,W,H,t,view.yaw,forestPet);
   for(const a of meadowTrees)layers.push({
@@ -840,6 +861,7 @@ function drawOutdoorScenery(interiorKind,showVisitor=true){
     }
   });
   layers.push({x:firTree.x,z:firTree.z,cover:{halfWidth:4,above:10.2,below:.5},draw:()=>drawFirTree(c,project(firTree.x,firTree.z))});
+  if(timed)for(let i=treeStart;i<layers.length;i++)layers[i].tree=true;
   layers.push({
     x:CONFIG.shed.x,z:CONFIG.shed.z,building:'shed',draw:()=>{
       const p=project(CONFIG.shed.x,CONFIG.shed.z);if(p){barn(p.x,p.y,p.s/8);shedScreen={x:p.x,y:p.y,w:p.s*15,h:p.s*13};}
@@ -989,6 +1011,7 @@ function chickenHearingDistance(){
   return nearest;
 }
 function frame(now){
+  if(paused||ride)meter.reset();
   audioSystem.chickenNearby(chickenHearingDistance());
   const dt=Math.min((now-last)/1000||.016,.06);
   const rideDelta=Math.min(.5,Math.max(0,(now-last)/1000));
@@ -1042,9 +1065,10 @@ function frame(now){
       drawTramRide($('ride-landscape'),$('ride-cabin'),ride.name,ride.elapsed/16,ride.yaw,ride.pitch,ride.windowView);
     }
   }else if(!paused){
+    if(started&&!document.hidden&&meter.sample(now,dpr)&&dpr!==Math.min(devicePixelRatio||1,meter.cap))resize();
     t+=dt;
-    update(dt);
-    render();
+    if(timed){timed('update',()=>update(dt));timed('render',render)}
+    else {update(dt);render()}
   }
   requestAnimationFrame(frame);
 }

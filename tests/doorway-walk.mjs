@@ -7,7 +7,7 @@ const listeners=new Map(),elements=new Map();
 function element(id){
   if(!elements.has(id))elements.set(id,{
     style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},focus(){},
-    querySelector(){return element(id+'.child');},setAttribute(){},addEventListener(){}
+    querySelector(){return element(id+'.child');},getAttribute(){return null},setAttribute(){},addEventListener(){}
   });
   return elements.get(id);
 }
@@ -17,7 +17,7 @@ const canvas=Object.assign(element('world'),{
 });
 Object.assign(globalThis,{
   innerWidth:1000,innerHeight:700,devicePixelRatio:1,location:{search:'',origin:'http://localhost'},
-  document:{querySelector:()=>canvas,getElementById:element,body:element('body')},
+  matchMedia:()=>({matches:false}),document:{addEventListener(){},querySelector:()=>canvas,getElementById:element,body:element('body')},
   addEventListener(){},requestAnimationFrame(){},window:globalThis
 });
 const file=new URL('../dist/app.js',import.meta.url);
