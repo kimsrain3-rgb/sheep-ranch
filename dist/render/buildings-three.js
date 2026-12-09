@@ -480,7 +480,7 @@ export class BuildingRenderer{
 // The walkable alcove is recessed behind the porch, above the raised timber deck.
 // Convert room controls to the original exterior coordinates without swapping scenes.
 export function workshopEye(b){
-  return {...b,x:8.50+b.x/3.7,z:84.64+b.z/5.25,height:1.15+b.height/2.55};
+  return {...b,x:8.50+b.x/3.7,z:84.64+b.z/5.25-1.65*Math.max(0,b.cy)**4,height:1.15+b.height*.92};
 }
 let shared=null;
 export function warmWorkshop(){

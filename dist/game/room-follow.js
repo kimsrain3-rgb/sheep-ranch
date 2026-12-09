@@ -125,6 +125,11 @@ export function frameLodgeStairs(view,visit,player,w,h,time){
 }
 
 export function roomVisitorProjection(view,player,w,h,lift=0){
+  if(view.roomFollow?.kind==="workshop"){
+    const foot=view.project(player.x,player.z,lift,w,h);
+    const s=Math.min(h*.30,Math.min(h*.245,w*.31)*Math.pow((view.zoom||1.4)/1.4,.15));
+    return {x:w*.48,y:h*.9,s,depth:foot?.depth??0};
+  }
   if(view.roomFollow?.kind==='coop'){
     const foot=view.project(player.x,player.z,coopFloorHeight,w,h);
     return {...foot,s:view.roomFollow.spriteScale};

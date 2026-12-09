@@ -29,7 +29,7 @@ import {MeadowTime} from './game/meadow-time.js?v=chosen-time-2';
 import {SheepBond} from './game/bond.js?v=night-barn';
 import {WeatherShelter} from './game/shelter.js?v=solid-buildings-2';
 import {LambPlay} from './game/lamb-play.js?v=solid-buildings-2';
-import {workshopEye,warmWorkshop,workshopReady,setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=mobile-meter-2';
+import {workshopEye,warmWorkshop,workshopReady,setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=workshop-scale-8';
 import {windmillStage,windmillStatus,windmillCountdown,windmillOpeningLabel} from './game/windmill-construction.js?v=countdown-1';
 import {drawWeather,drawFriendBadge} from './render/weather.js?v=night-barn';
 import {setupMeadowPanel} from './meadow-panel.js?v=chosen-time-2';
@@ -393,8 +393,8 @@ function centerView(){
     else {
       followRoomVisitor(view,player,kind,1,W,H);
       if(kind==='workshop'){
-        view.orbitFocal=Math.min(W*.54,655)*view.zoom/1.4;
-        view.orbitPitch=view.pitch+.07+.27*Math.abs(Math.sin(view.yaw));
+        view.orbitFocal=Math.min(W*.74,H*.585)*Math.pow(view.zoom/1.4,.45);
+        view.orbitPitch=view.pitch+.37+.24*Math.abs(Math.sin(view.yaw));
       }
     }
     return;
@@ -1806,10 +1806,11 @@ function prepareWorkshop(){
   return warmWorkshop().then(building=>{workshopError=!building;return building;});
 }
 if(typeof warmWorkshop==='function'&&typeof window!=='undefined'&&window.location?.protocol?.startsWith('http')){
-  const direct=new URLSearchParams(location.search).get('start')==='workshop';
-  const cover=direct?$('workshop-loading'):null;
+  const cover=$("workshop-loading");
   if(cover)cover.hidden=false;
-  prepareWorkshop().finally(()=>{if(cover)cover.hidden=true;});
+  const reveal=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(cover)cover.hidden=true;}));
+  const timeout=setTimeout(reveal,12000);
+  prepareWorkshop().then(reveal,reveal).finally(()=>clearTimeout(timeout));
 }
 function goFarmRoom(kind){
   if(kind==='workshop'&&typeof workshopReady==='function'&&!workshopReady()){

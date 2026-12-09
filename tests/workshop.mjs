@@ -57,3 +57,13 @@ assert.equal(renderer.rooms.has('workshop'),false);
 const eye=workshopEye(inside.basis(800,600));
 assert(eye.height>1.15&&eye.height<3.9&&eye.z>82&&eye.z<87);
 console.log('No temporary workshop and a single shared exterior/interior model passed.');
+
+import {followRoomVisitor,roomVisitorProjection} from '../dist/game/room-follow.js';
+for(const [w,h] of [[1671,851],[390,844]]){
+  const visitor={x:0,z:1};
+  inside.zoom=1.4;
+  followRoomVisitor(inside,visitor,'workshop',1,w,h);
+  const sprite=roomVisitorProjection(inside,visitor,w,h);
+  assert(sprite.s>=Math.min(h*.23,w*.30)&&sprite.y-2.32*sprite.s>0);
+  assert(workshopEye(inside.basis(w,h)).height>2.3);
+}
