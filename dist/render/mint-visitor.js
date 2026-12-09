@@ -127,6 +127,74 @@ function drawMintFrontIdle(c,p,{appearance,label,idle}){
 }
 
 // Transform the painted shoulder and the torso around the same point at the hip.
+// The first profile cel supplies both the body and the moving sleeve.
+// Keep the feet planted and share the waist pivot with the contact pass.
+const profile=loadArt('../assets/mint-walk/right-redraw.png','walk-redraw-all-1');
+walkArt.set('right',profile);
+function petGeometry(feet,side,small){
+  const unit=232*pixelScale*feet.s/walkHeight.right;
+  const angle=small?.39:.18;
+  const waistY=feet.y-(small?42:113)*unit;
+  return {unit,angle,waistY,
+    shoulderX:feet.x+side*103*Math.sin(angle)*unit,
+    shoulderY:waistY-103*Math.cos(angle)*unit};
+}
+
+function drawPetBody(c,p,pose,small,appearance,label){
+  const side=pose==='left'?-1:1;
+  const {unit,angle,waistY}=petGeometry(p,side,small);
+  c.save();
+  c.fillStyle='#2e482d30';c.beginPath();c.ellipse(p.x,p.y,.46*p.s,.11*p.s,0,0,Math.PI*2);c.fill();
+  c.translate(p.x,p.y);
+  c.scale(side*unit,unit);
+  // Fold the boots back behind the skirt when crouching.
+  if(small){
+    c.translate(-30,-65);c.rotate(1.24);
+    c.drawImage(profile,199,398,124,97,-62,-49,124,97);
+  }else{
+    c.drawImage(profile,201,394,100,102,-42.5,-99,100,102);
+  }
+  c.restore();
+  c.save();
+  c.translate(p.x,waistY);c.scale(side*unit,unit);c.rotate(angle);
+  c.translate(-243.5,-380);
+  c.drawImage(profile,0,0,512,399,0,0,512,399);
+  // Continue the dress texture under the lifted arm, keeping its collar and buttons.
+  c.save();
+  c.beginPath();c.moveTo(224,263);c.lineTo(267,269);c.lineTo(279,379);
+  c.lineTo(214,382);c.lineTo(213,316);c.closePath();c.clip();
+  c.drawImage(profile,277,326,25,55,211,262,69,121);
+  c.restore();
+  c.translate(243.5,493);
+  c.scale(1/(unit*side),1/unit);
+  drawMintAccessories(c,{x:0,y:0,s:p.s},{pose,appearance:{...appearance,bag:false},label});
+  c.restore();
+}
+
+function drawProfileSleeve(ctx,feet,animalPoint,animal,time,side){
+  const {unit,shoulderX,shoulderY}=petGeometry(feet,side,animal.size<.5);
+  const scale=animalPoint.s*animal.size;
+  const cheek=hasPaintedCheek(animal)&&animal.dir===-side?paintedCheek(animal,time):null;
+  const stroke=Math.sin(time*3.4);
+  const dx=animalPoint.x-shoulderX+(cheek?scale*cheek.x:side*(stroke*.04*feet.s-scale*.89));
+  const dy=cheek?animalPoint.y+scale*cheek.y-shoulderY:
+    Math.max(.16*feet.s,animalPoint.y-scale*.86-shoulderY)+stroke*.075*feet.s;
+  const length=Math.max(.001,Math.hypot(dx,dy));
+  ctx.save();ctx.translate(shoulderX,shoulderY);
+  ctx.transform(dy/length*unit,-dx/length*unit,dx/length*unit,dy/length*unit,0,0);
+  // Stretch the fabric only. Keep the palm round and centered on the cheek.
+  const reach=length/unit;
+
+  ctx.beginPath();ctx.moveTo(-24,0);ctx.quadraticCurveTo(-2,-26,20,-2);
+  ctx.lineTo(27,reach-17);ctx.lineTo(26,reach-12);
+  ctx.bezierCurveTo(33,reach+32,-34,reach+34,-25,reach-9);
+  ctx.lineTo(-30,reach-13);ctx.closePath();ctx.clip();
+  ctx.drawImage(profile,214,254,60,79,-30,-22,60,Math.max(1,reach-1));
+  ctx.drawImage(profile,218,332,60,49,-30,reach-23,60,49);
+  ctx.restore();
+  return true;
+}
+
 function petTorso(side,small) {
   const tilt=side*(small?.20:.10);
   const sx=small?.96:1, sy=small?.85:1;
@@ -138,6 +206,7 @@ function petTorso(side,small) {
 // In the sleeve sheet the painted shoulder is (32,8) and palm is (32,55).
 // Use one continuous piece of artwork for the sleeve, cuff and hand.
 export function drawMintPetSleeve(ctx,feet,animalPoint,animal,time) {
+  if(profile?.naturalWidth===1536)return drawProfileSleeve(ctx,feet,animalPoint,animal,time,animalPoint.x>=feet.x?1:-1);
   if(!mintArtReady())return false;
   const side=animalPoint.x>=feet.x?1:-1, view=side>0?2:6;
   const small=animal.size<.5;
@@ -170,12 +239,16 @@ export function drawMintPetSleeve(ctx,feet,animalPoint,animal,time) {
 }
 export function mintArtReady() { return !!art?.naturalWidth; }
 export function onMintArtLoaded(redraw) {
-  for (const img of [art,items,frontIdleArt]) {
+  for (const img of [art,items,frontIdleArt,profile]) {
     if (img && !img.complete) img.addEventListener('load',redraw,{once:true});
   }
 }
 export function drawMintVisitor(c,p,{pose,walking,time,seated,feeding,reaching,petting,milking,lambSize,appearance,label,idle}) {
   if (!p) return false;
+  if(petting&&profile?.naturalWidth===1536){
+    drawPetBody(c,p,pose,lambSize<.5,appearance,label);
+    return true;
+  }
   if(walking&&!seated&&!feeding&&!reaching&&!petting&&!milking&&
     drawMintWalk(c,p,{pose,time,appearance,label}))return true;
   if(!walking&&!seated&&!feeding&&!reaching&&!petting&&!milking&&pose!=='front'&&

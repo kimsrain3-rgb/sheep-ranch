@@ -80,8 +80,10 @@ assert.equal(mintWalkFrame(1/1.15),0,'the moving-only cels loop at the original 
 assert.equal(mintWalkFrame(2/(1.15*4)),3);
 assert.equal(mintWalkFrame(0,'right'),1);
 assert.equal(mintWalkFrame(3/(1.15*4),'right'),4);
-assert.ok(render({pose:'front',walking:true,petting:true,lambSize:1}).length>=3,
-  'petting keeps the original layered arms and legs');
+for(const pose of ['left','right'])for(const lambSize of [.33,1]){
+  assert.equal(render({pose,petting:true,lambSize}).length,0);
+  assert.ok(draws.some(d=>d[0]==='right-redraw.png'));
+}
 const glance=render({pose:'front',time:3.2});
 assert.equal(glance.length,0,'front idle keeps the approved complete painted body while glancing');
 assert.ok(draws.some(d=>d[0]==='front-redraw.png'));
@@ -111,7 +113,7 @@ for(const seated of [true]){
 }
 const rearGlance=render({pose:'back',time:3.2});
 assert.equal(rearGlance.length,0,'rear idle keeps the same finished full-body style');
-for(const action of [{seated:true},{milking:true},{petting:true,lambSize:.33}])assert.ok(render({pose:'right',...action}).length>=3);
+for(const action of [{seated:true},{milking:true}])assert.ok(render({pose:'right',...action}).length>=3);
 // The pet overlay must use the hand painted into the cuff, including when
 // kneeling. Its long axis points toward the wool and stays below the face.
 const {drawInteraction}=await import('../dist/render/interactions.js');
@@ -124,9 +126,8 @@ for(const size of [.33,1.1])for(const side of [-1,1]){
     draws.length=0;
     ctx.transform=(a,b,c,d)=>{axis={x:c,y:d};};
     drawInteraction(ctx,{active:{kind:'pet',phase:'playing',animal}},feet,()=>target,time,feet);
-    assert.equal(draws.length,1);
-    assert.equal(draws[0][0],'mint-petting-sleeves.png');
-    assert.equal(draws[0][1],side>0?0:64);
+    assert.equal(draws.length,2);
+    assert.ok(draws.every(d=>d[0]==='right-redraw.png'));
     assert.ok(axis.x*side>0 && axis.y>0);
   }
 }
@@ -137,14 +138,15 @@ for(const fifth of [false,true])for(const dir of [-1,1])for(const size of [.8,1.
   const sheep={x:1,z:0,size,dir,phase:1.2,headPosture:{angle:-.14},state:'pet',careContact:true,
     thirdSheepAppearance:!fifth,fifthSheepAppearance:fifth};
   for(const t of [.05,.45,.9,1.4]){
-    let shoulder,axis,stretch;
+    let shoulder,axis;
     ctx.translate=(x,y)=>{shoulder={x,y};};
     ctx.transform=(a,b,c,d)=>{axis={x:c,y:d};};
-    ctx.scale=(sx,sy)=>{stretch=sy;};
+
     drawInteraction(ctx,{active:{kind:'pet',phase:'playing',animal:sheep}},feet,()=>ap,t,feet);
+    const reach=draws.at(-1)[6]+23;
     const scale=ap.s*size;
-    const palmX=(shoulder.x+axis.x*47*stretch-ap.x)/scale*dir;
-    const palmY=(shoulder.y+axis.y*47*stretch-ap.y)/scale;
+    const palmX=(shoulder.x+axis.x*reach-ap.x)/scale*dir;
+    const palmY=(shoulder.y+axis.y*reach-ap.y)/scale;
     const x=palmX-(-1.1+2.2*405/654+.08),y=palmY-(-1.52+1.5*95/446+.02);
     const nod=-.14+Math.sin(t*1.1+1.2)*.045;
     const artX=405+(x*Math.cos(nod)+y*Math.sin(nod))*654/2.2;

@@ -593,3 +593,8 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 
 - main 364c4ab에 걷기 브랜치 261e73e를 통합했다. dist/index.html에서 물범 선로딩과 민트 보행 그림을 함께 연결했다. dist/render/mint-visitor.js와 mint-walk·mint-idle 원화를 적용했다.
 - tests/mint-visitor.mjs에서 여덟 방향, 이동 컷, 돌봄과 액세서리 검사 통과. Chromium 390×844 터치 모의 화면에서 목초지를 눌러 뒤 대각선 걷기와 정지 전환을 확인했다. 실제 휴대폰 미검수. 배포 결과는 작업 일지 참조.
+
+### 2026-12-09 — 쓰다듬기에도 새 민트 원화 적용
+
+- main 8ad0640 기준. dist/render/mint-visitor.js에서 걷기 옆면 원화를 몸과 움직이는 팔에 함께 쓰고 작은 동물 앞에서는 부츠를 접는다. dist/index.html 캐시 버전 갱신.
+- tests/mint-visitor.mjs에서 좌우·두 높이 원화와 양 볼 접촉을 확인했다. Chromium 390×844 터치 모의 화면에서 왼쪽 성체 콩이와 오른쪽 아기양을 직접 눌러 손과 몸, 부츠 접지를 확인했다. 실제 휴대폰 미검수.
