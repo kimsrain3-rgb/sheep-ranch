@@ -94,14 +94,17 @@ let glCreates=0,renders=0;const sizes=[];
 const canvasFactory=()=>({width:0,height:0,addEventListener(){},getContext:()=>({clearRect(){},drawImage(){}})});
 const cached=new BuildingRenderer({createCanvas:canvasFactory,createRenderer:options=>{
  glCreates++;assert.equal(options.alpha,true);assert.equal(options.powerPreference,'low-power');
- return {domElement:options.canvas,setPixelRatio(){},setClearColor(){},setSize(w,h){sizes.push(w*h);},render(){renders++;},dispose(){}};
+ return {domElement:options.canvas,setPixelRatio(){},setClearColor(){},setSize(w,h){options.canvas.width=w;options.canvas.height=h;sizes.push(w*h);},setViewport(){},setScissor(){},setScissorTest(){},render(){renders++;},dispose(){}};
 }});
 const view=new MeadowView();view.target={x:-25,z:36};view.zoom=.65;
 const project=(x,z,y=0)=>view.project(x,z,y,1400,900);
 for(let i=0;i<3;i++)for(const kind of ['barn','lodge','coop'])cached.draw(context,kind,project,view,1400,900);
 assert.equal(glCreates,1,'all buildings share a single WebGL context');assert.equal(renders,3,'standing still reuses building snapshots');
+assert.equal(sizes.length,1,'different building crops share one stable WebGL backing buffer');
 view.yaw=.4;cached.draw(context,'lodge',project,view,1400,900);assert.equal(renders,4,'camera rotation refreshes the model');
+assert.equal(sizes.length,1,'moving the camera does not resize the WebGL backing buffer');
 cached.draw(context,'lodge',project,view,1400,900,{snow:true,night:true});assert.equal(renders,5);
+assert.equal(sizes.length,1,'lighting changes redraw without resizing the WebGL backing buffer');
 assert.ok(sizes.every(n=>n<1810000),'phone rendering uses a capped pixel budget');
 assert.ok(cached.buildings.lodge.model.children.filter(m=>m.userData.snow).every(m=>m.visible));
 cached.dispose();software.dispose();

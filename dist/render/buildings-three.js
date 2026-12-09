@@ -351,19 +351,28 @@ export class BuildingRenderer{
     }
   }
   drawWebGL(c,building,kind,basis,crop,W,H,options){
-    const ratio=Math.min(globalThis.devicePixelRatio||1,c.getTransform?.()?.a||1.5,1.5,Math.sqrt(1800000/(crop.w*crop.h)));
+    const ratio=Math.min(globalThis.devicePixelRatio||1,c.getTransform?.()?.a||1.5,1.5,Math.sqrt(1800000/(W*H)));
     const width=Math.max(1,Math.ceil(crop.w*ratio)),height=Math.max(1,Math.ceil(crop.h*ratio));
+    const fullWidth=Math.ceil(W*ratio),fullHeight=Math.ceil(H*ratio);
     const key=[W,H,width,height,crop.x,crop.y,crop.w,crop.h,basis.x,basis.z,basis.height,basis.sy,basis.cy,basis.sp,basis.cp,basis.f,building.step,!!options.night,!!options.snow,options.near??.8,options.slabNear??0].join('|');
     let cache=this.caches.get(kind);
     if(cache?.key!==key){
       const image=cache?.image||this.createCanvas(),context=image?.getContext?.('2d');
       if(!context)throw Error('Building snapshot unavailable');
       image.width=width;image.height=height;
-      this.renderer.setSize(width,height,false);syncBuildingCamera(this.camera,basis,crop,options.near??.8);
+      // Keep the shared WebGL backing buffer stable as the camera moves. Only its
+      // viewport changes for each cropped building snapshot.
+      if(this.renderer.domElement.width!==fullWidth||this.renderer.domElement.height!==fullHeight)
+        this.renderer.setSize(fullWidth,fullHeight,false);
+      this.renderer.setViewport(0,fullHeight-height,width,height);
+      this.renderer.setScissor(0,fullHeight-height,width,height);
+      this.renderer.setScissorTest(true);
+      syncBuildingCamera(this.camera,basis,crop,options.near??.8);
       building.model.visible=true;
       try{this.renderer.render(this.scene,this.camera);}
-      finally{building.model.visible=false;}
-      context.clearRect(0,0,width,height);context.drawImage(this.renderer.domElement,0,0);
+      finally{this.renderer.setScissorTest(false);building.model.visible=false;}
+      context.clearRect(0,0,width,height);
+      context.drawImage(this.renderer.domElement,0,0,width,height,0,0,width,height);
       cache={key,image};this.caches.set(kind,cache);
     }
     c.drawImage(cache.image,crop.x,crop.y,crop.w,crop.h);
