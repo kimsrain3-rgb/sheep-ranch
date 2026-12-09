@@ -598,3 +598,8 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 
 - main 8ad0640 기준. dist/render/mint-visitor.js에서 걷기 옆면 원화를 몸과 움직이는 팔에 함께 쓰고 작은 동물 앞에서는 부츠를 접는다. dist/index.html 캐시 버전 갱신.
 - tests/mint-visitor.mjs에서 좌우·두 높이 원화와 양 볼 접촉을 확인했다. Chromium 390×844 터치 모의 화면에서 왼쪽 성체 콩이와 오른쪽 아기양을 직접 눌러 손과 몸, 부츠 접지를 확인했다. 실제 휴대폰 미검수.
+
+### 2026-12-09 — 모바일 프레임 측정과 자동 해상도
+- main 3b54bc6 기준 perf/mobile-frame-meter 작업 브랜치. 공개 배포 전. dist/app.js, index.html, game/frame-meter.js, render/buildings-three.js와 모의 환경 테스트 수정.
+- ?perf=1로 입장하면 FPS, 60ms 초과, CPU 구간별 시간과 시작 후 5초 간격 표본을 표시한다. 외부 전송 없음. 터치 주 입력에서 27 FPS 미만 2구간 뒤 배율을 낮추고 48 FPS 초과 8구간 뒤 복원한다. 조작 좌표와 걷기 속도 유지. 같은 UI 값 재기록 방지.
+- Chromium 390×844 DPR3 터치 모의에서 입장, 잔디 이동과 카메라 추적 확인. 1차 수정 전후 16초 124→166 프레임. 이동 중 건물 처리 지연 관측 후 건물 해상도도 연동. 배율·카메라·건물·문 통과 검사 통과. 실폰 이동과 화질 및 발열은 미검수.
