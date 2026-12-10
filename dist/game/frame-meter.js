@@ -22,7 +22,9 @@ export function frameMeter(mobile, panel){
       const seconds=Math.round(total/1000);
       if(history.length<6&&total>=(history.length+1)*5000)history.push(Math.round(fps));
       const ms=k=>((costs[k]||0)/count).toFixed(1);
-      panel.textContent=`${seconds}초  ${fps.toFixed(1)} FPS  배율 ${dpr.toFixed(2)}\n60ms 초과 ${slow}/${count}회 · 평균 CPU(ms)\n갱신 ${ms('update')}  그리기 ${ms('render')}\n야외 ┃ 건물 ${ms('building')}  숲·나무 ${ms('tree')}\n동물·인물 ${ms('actor')}  배경 ${ms('land')}\n시작 5초 간격 FPS  ${history.join(' / ')}`;
+      const measured=['building','rail','tree','actor','land'].reduce((sum,key)=>sum+(costs[key]||0),0);
+      const other=(Math.max(0,(costs.render||0)-measured)/count).toFixed(1);
+      panel.textContent=`${seconds}초  ${fps.toFixed(1)} FPS  배율 ${dpr.toFixed(2)}\n60ms 초과 ${slow}/${count}회 · 평균 CPU(ms)\n갱신 ${ms('update')}  그리기 ${ms('render')}\n야외 ┃ 건물 ${ms('building')}  숲·나무 ${ms('tree')}\n동물·인물 ${ms('actor')}  배경 ${ms('land')}\n기찻길 ${ms('rail')}  기타 그리기 ${other}\n시작 5초 간격 FPS  ${history.join(' / ')}`;
     }
     low=fps<27?low+1:0;
     high=fps>48?high+1:0;
