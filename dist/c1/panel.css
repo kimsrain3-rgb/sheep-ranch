@@ -1,0 +1,23 @@
+#stats{font-size:12px;line-height:1.55;min-height:38px}
+#clock{font-size:12px}
+#score div{padding:8px 0}
+#score div+div{background:#e2eddf}
+#score div:last-child{background:#ffe4a0}
+#score b{font-size:23px}
+button{font-size:14px}
+#report{padding:15px}
+#report h1{font-size:16px}
+#note{line-height:1.5;margin:8px 0}
+td,th{white-space:nowrap;padding:4px 1px}
+#order{font-size:11px}
+#report table{font-size:12px}
+#report #score{gap:5px}
+#report #score div{font-size:12px}
+@media (max-height:660px){
+ header,section{padding:10px 12px}
+ #report{padding:12px}#report table{margin:6px 0}
+ #report #score div{padding:4px 0}
+ #report h1{margin:4px 0}
+ #note{font-size:11px}
+}
+@media (max-height:520px){#modes button{font-size:12px;padding:1px}#controls{width:48%}}

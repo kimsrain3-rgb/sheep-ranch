@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>바람목장 · C-1 그래픽 비교</title>
+<link rel="stylesheet" href="../compare/lab.css"><link rel="stylesheet" href="panel.css"></head>
+<body><main>
+<div id="stage"></div>
+<header><div class="heading"><strong>바람목장 <small> C-1 · 같은 목장</small></strong><span id="clock">준비 중</span></div>
+<div id="stats" aria-live="off">목장을 준비하고 있어요.</div><progress max="198" value="0" hidden></progress></header>
+<section id="controls"><div id="manual">
+<div class="buttons" id="modes"><button data-mode="A">A 기존</button><button data-mode="B">B 거리별</button><button data-mode="C">C 통합</button></div>
+<label>장면 이동<input type="range" min="0" max="36" step="0.05" value="0" id="route"><span id="place">목장</span></label>
+</div><button id="run" class="primary" disabled>자동 비교 시작 · 3분 18초</button>
+<p id="hint">위치를 고르고 세 가지 화면을 비교해 보세요.</p></section>
+<dialog id="report"><div class="heading"><strong>바람목장 · C-1 결과</strong><small id="order"></small></div>
+<h1>이동 중 평균 FPS</h1><div id="score"></div><table><thead><tr><th>구간별 평균</th><th>A 기존</th><th>B 거리별</th><th>C 통합</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="note"></p><div class="buttons"><button id="close">직접 비교</button><button id="again" class="primary">역순 재검사</button></div>
+</dialog></main><script type="module" src="panel.js"></script></body></html>
