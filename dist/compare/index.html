@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>바람목장 · 거리별 그래픽 비교</title><link rel="stylesheet" href="lab.css"></head>
+<body>
+<main><iframe id="game" title="바람목장 야외 비교 장면" tabindex="-1"></iframe>
+<header><div class="heading"><strong>바람목장 <small>그래픽 비교</small></strong><span id="clock">준비 중</span></div>
+<div id="stats">목장과 공방을 불러오고 있어요.</div><progress max="132" value="0" hidden></progress></header>
+<section id="controls">
+<div class="buttons"><button id="a" aria-pressed="true">A　기존</button><button id="b" aria-pressed="false">B　거리별</button></div>
+<label id="scrub">장면 이동<input id="route" type="range" min="0" max="36" step=".05" value="0"><span id="place">목장</span></label>
+<button id="run" class="primary" disabled>자동 비교 시작 · 약 2분 12초</button>
+<p id="hint">같은 위치에서 A와 B를 눌러 비교하세요.</p>
+</section>
+<dialog id="report"><small>바람목장　/　야외 성능 비교</small><h1>이동 중 평균 FPS</h1><div id="score"></div>
+<div id="table"></div>
+<p id="note"></p><div class="buttons"><button id="close">직접 비교</button><button id="again" class="primary">순서 바꿔 재검사</button></div>
+</dialog></main><script type="module" src="lab.js"></script></body></html>

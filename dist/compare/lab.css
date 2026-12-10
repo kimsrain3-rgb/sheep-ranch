@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+body{margin:0;background:#b5d9d8;color:#243e36;font:15px/1.45 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+header,section,dialog{width:min(94%,410px);border-radius:20px;padding:15px;box-shadow:0 6px 32px #17312a28}
+header,section{position:fixed;left:50%;transform:translateX(-50%)}
+header{top:max(10px,env(safe-area-inset-top));background:#14332bea;color:white}
+.heading,.buttons,label,#score{display:flex;align-items:center;justify-content:space-between;gap:8px}
+small,#clock{font-size:12px;font-weight:600;color:#ffe4a0}
+#stats{font-size:13px;line-height:1.6;margin-top:6px;white-space:pre-line}
+progress,input{accent-color:#ca9840;width:100%}
+progress{height:7px;margin-top:6px}
+section{bottom:max(10px,env(safe-area-inset-bottom));background:#fffdf3f5}
+button{font:inherit;font-weight:700;border:1px solid #d1d8c8;flex:1;border-radius:13px;background:#f4f5eb;color:#2a433a;cursor:pointer;min-height:44px;padding:7px}
+button[aria-pressed=true]{background:#f8df9f;border-color:#ceaa5a}
+.primary{background:#265b49;color:white;border-color:transparent}
+button:disabled{opacity:.6}
+#run{width:100%}label{margin:9px 0;white-space:nowrap;font-size:13px}
+input{height:28px;min-width:0;accent-color:#356853}#place{min-width:58px;text-align:right}
+p{font-size:12px;margin:8px 0 0;text-align:center;color:#53695e}
+dialog{border:0;color:inherit;background:#fffdf4;padding:20px;max-height:92dvh}
+dialog::backdrop{background:#112c245c}dialog small{color:#638074}
+h1{font-size:20px;margin:7px 0}#score div{padding:12px;background:#eef0df;border-radius:12px;flex:1;text-align:center}
+#score div+div{background:#f9e8b9}b{display:block;font-size:26px}
+table{border-collapse:collapse;width:100%;font-size:13px;text-align:right;margin:10px 0}
+td,th{padding:5px 2px;border-bottom:1px solid #e6e7dc}th:first-child,td:first-child{text-align:left}
+#note{text-align:left;white-space:pre-line;margin:10px 0}
+[hidden]{display:none!important}
+@media(max-height:520px){header,section{width:45%;transform:none;padding:10px}header{left:2%}section{left:auto;right:2%}p{margin-top:3px}}
