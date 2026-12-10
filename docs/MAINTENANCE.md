@@ -622,3 +622,10 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - 별도 검수 에이전트가 390×844 DPR 3 Chromium 터치 모의에서 목장 입장·풀밭 이동·카메라 회전·공방 출입·복귀를 직접 확인했다. WebGL 화면 가림과 성능 패널에 이상이 없고 JavaScript 오류는 없었다. 전체 npm test도 통과했다.
 - GitHub Pages 실행 48488421784의 빌드와 배포가 성공했다. 공개 주소의 index.html, app.js, game/frame-meter.js, render/buildings-three.js가 병합한 파일과 일치하는 것을 줄바꿈 정규화 후 확인했다. 공개 게임에서 새 기찻길/기타 그리기 측정 항목을 제공한다.
 - 실제 휴대폰에서 수정 후 FPS·배율·긴 프레임·발열은 아직 미측정이다. 같은 브라우저와 목장 전경 이동 경로로 기존 14.5 FPS 표본과 비교하고, 30 FPS 미달 시 새 기찻길/기타 항목에서 가장 큰 비용을 먼저 조사한다.
+
+### 2026-12-10 — 휴대폰용 거리별 렌더링 A/B 비교판
+- 요청은 본 게임을 보존한 채 같은 장면에서 최적화 효과를 확인하는 것이다. origin/main cef2fd0e3c446b87e32142e1a3177bdb829c04a8 → codex/ranch-lod-comparison 5084800ab5aaaec6c63ecff9b360fc7ba1139e5a. 기존 dist 파일 변경 없이 dist/compare/만 추가했다. 공개 확인은 별도 작업 일지 참조.
+- 수동 슬라이더와 A·B 모드, 자동 66초씩 목장 입장 30초·공방 접근 16초·360° 회전 10초·숲길 10초. 창 크기 변경·화면 이탈 시 비교를 중단한다. 초기 공방 준비가 끝난 뒤부터 측정하며 다운로드 시간은 제외한다. 실험판은 맑은 낮·배율 1, 무음, 임시 저장을 사용한다. 장면은 경로 재생 방식이며 숲길로 장면 전환한다. 기기 캐시와 발열 영향을 보려면 순서 바꿔 재검사한다.
+- dist/compare/lod.js의 houses가 축사·닭장·숙소·공방을 등록한다. 중거리 간이 모델은 건물 규격을 이용하며 공방은 원본과 원본 그림을 사용한다. 먼 그림은 시점에 따라 갱신하고 가림용 모델은 단순화한다. 철도는 분할 경계로 화면 밖을 판별한다. 원본 자원의 지역별 해제는 포함하지 않는다. 간판·창틀 및 가림 경계는 원본과 차이가 있다. 실험을 새 버전에 맞출 때 node comparison/build.mjs로 scene.html, scene.js, buildings.js만 다시 만들고 차이와 해당 경로를 확인한다.
+- npm test 통과. tests/ranch-comparison.mjs에서 경로·화면 경계·통계 검사. 별도 검수자 390×844 DPR 3 Chromium 모의에서 수동 전환·장면 이동·시작·중단·복귀 확인, 초기판 자동 완주 후 수정판 공방 화질 재검수. 수정판 132초 자동 완주·역순 시작·중단 직접 확인. SwiftShader 모의 1회 이동 FPS A 6.0 / B 7.1, 60ms 초과 95 / 93%, CPU 그리기 27.9 / 17.0ms, 건물·철도 제출 삼각형 64,839 / 32,247개. 다른 검사 동시 실행이 있어 성능 확정 자료로 사용하지 않는다. 목표 30 FPS·긴 프레임 5% 미만 미달. 실폰과 장시간 발열 미검수.
+- 버전 고정 미리보기 후보(실행 미확인) https://raw.githack.com/kimsrain3-rgb/sheep-ranch/cef2fd0e3c446b87e32142e1a3177bdb829c04a8/dist/index.html 및 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/5084800ab5aaaec6c63ecff9b360fc7ba1139e5a/dist/compare/index.html . 실제 테스트 주소는 GitHub Pages의 /sheep-ranch/compare/ 이다.
