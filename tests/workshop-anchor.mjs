@@ -1,26 +1,17 @@
 import assert from 'node:assert/strict';
-globalThis.location={search:''};
+globalThis.location={search:'?mode=B'};
 globalThis.addEventListener=()=>{};
-globalThis.document={addEventListener,createElement:()=>({getContext:()=>({translate(){}})})};
+globalThis.document={addEventListener};
 const {lab}=await import('../dist/compare/lod.js');
-const model={origin:{x:8,z:81},corners:[[2,81,8],[14,81,0]]};
-let foot,offset,photos=0,frames=0;
-const renderer={drawWorkshop(ctx,b,rect){
-  photos++;
-  offset=[foot.x-rect.x,foot.y-rect.y];
-}};
+const model={origin:{x:8,z:81},corners:[[2,81,8],[14,81,0],[2,90,0],[14,90,8]]};
+const basis={height:5,sy:0,cy:1,cp:1,sp:0,f:450,cx:244,screenY:334};
 for(let i=0;i<=600;i++){
   const t=1-Math.abs(i-300)/300;
-  const zoom=4+6*t;
-  const project=(x,z,y)=>({x:210-30*t+(x-8)*zoom,y:240+14*t-y*zoom});
-  foot=project(8,81,0);
-  lab.paint(null,{model,angle:0},'workshop',{}, {sp:.23},{},renderer,project,360,593,
-    (image,x,y,scale)=>{
-      assert(Math.abs(x+offset[0]*scale-foot.x)<1e-6);
-      assert(Math.abs(y+offset[1]*scale-foot.y)<1e-6);
-      frames++;
-    });
+  lab.begin({...basis,x:8*t,z:-20+88*t},null,488,668);
+  const choice=lab.select(model,'workshop',null,null,{sharedGPU:true});
+  assert.equal(choice.model,model);
+  assert(!choice.skip&&!choice.flat&&!choice.low);
 }
-assert.equal(frames,601);
-assert(photos>1&&photos<10);
-console.log('Workshop door anchored through approach and retreat',frames,photos);
+lab.begin({...basis,x:8,z:100},null,488,668);
+assert(lab.select(model,'workshop',null,null,{sharedGPU:true}).skip);
+console.log('One continuous 3D workshop on approach and retreat, culled behind camera.');

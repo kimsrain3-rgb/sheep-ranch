@@ -48,7 +48,7 @@ export class Outdoor{
   }
   forest(layers,time,yaw,pet){this.meadow.update(this,time);this.grove.collect(this,layers,time,yaw,pet)}
   shadow(layer){drawGroundShadow(this.base,layer,this.project,this.basis,this.w,this.h)}
-  tile(x,y,w,h,d,paint,max=460,destination=null){
+  tile(x,y,w,h,d,paint,max=460){
     const x0=Math.max(0,Math.floor(x)),y0=Math.max(0,Math.floor(y));
     const width=Math.min(this.w,Math.ceil(x+w))-x0,height=Math.min(this.h,Math.ceil(y+h))-y0;
     if(width<=0||height<=0)return;
@@ -63,7 +63,6 @@ export class Outdoor{
     ctx.save();ctx.beginPath();ctx.rect(cell.x,cell.y,tw,th);ctx.clip();
     ctx.translate(cell.x,cell.y);ctx.scale(tw/width,th/height);ctx.translate(-x0,-y0);
     try{paint(ctx)}finally{ctx.restore();this.target=this.base}
-    if(destination)return page.add(cell,destination.x,destination.y,destination.w,destination.h,d);
     page.add(cell,x0,y0,width,height,d);
   }
   draw(layers,door,time,setContext,options={night:false,snow:false},ratio=1){
@@ -80,7 +79,7 @@ export class Outdoor{
       if(!source&&kind==='workshop')continue;
       if(!source)throw Error('모델을 준비하지 못했습니다. '+kind);
       if(source.trackVisible&&!source.trackVisible(basis,w,h))continue;
-      const choice=lab.select(source,kind,prepareBuilding,s);
+      const choice=lab.select(source,kind,prepareBuilding,s,{sharedGPU:true});
       if(choice.skip)continue;
       const m=choice.model,crop=buildingScreenBounds(m,project,basis,w,h);
       if(!crop)continue;
@@ -88,15 +87,6 @@ export class Outdoor{
       if(choice.flat&&crop.right-crop.left+4<w&&crop.bottom-crop.top+4<h){
         const p=project(m.origin.x,m.origin.z+m.model.userData.spec.depth/2,0);
         if(!p)continue;
-        if(kind==='workshop'){
-          s.drawShadow(base,m,project,basis);
-          lab.paint(base,choice,kind,crop,basis,options,s,project,w,h,(image,x,y,scale)=>{
-            // Copy identical texels each frame. Scale only the floating-point GPU quad.
-            this.tile(0,0,image.width,image.height,p.depth,ctx=>ctx.drawImage(image,0,0),160,
-              {x,y,w:image.width*scale,h:image.height*scale});
-          });
-          continue;
-        }
         // The far image is regenerated only on quantized angle/scale changes.
         this.tile(crop.x,crop.y,crop.w,crop.h,p.depth,ctx=>
           lab.paint(ctx,choice,kind,crop,basis,options,s,project,w,h),160);

@@ -88,7 +88,7 @@ export const lab={
     this.b=b;this.w=w;this.h=h;this.choices=new Map();
     this.stats={tri:0,full:0,low:0,flat:0};
   },
-  select(m,kind,prepare,renderer){
+  select(m,kind,prepare,renderer,{sharedGPU=false}={}){
     if(!this.choices||this.mode==='A')return {model:m};
     if(this.choices.has(m))return this.choices.get(m);
     const {b,w,h}=this;
@@ -97,7 +97,9 @@ export const lab={
     if(outside(m.corners,b,w,h)||(kind==='tram-track'&&trackOffscreen(m,b,w,h))){
       choice.skip=true;return choice;
     }
-    if(!houses.has(kind))return choice;
+    // A cached photo changes perspective in discrete steps. C-1 can draw the
+    // visible workshop in the existing pass, with no snapshot or distance switch.
+    if(!houses.has(kind)||(sharedGPU&&kind==='workshop'))return choice;
     const {width,depth}=BUILDING_SPECS[kind];
     const x=m.origin.x,z=m.origin.z+depth/2;
     const distance=Math.hypot(x-b.x,z-b.z);
@@ -121,7 +123,7 @@ export const lab={
   count(choice,kind){
     if(kind!=='tram-track'&&kind!=='tram-platform'&&kind!=='tram')this.stats[choice.flat?'flat':choice.low?'low':'full']++;
   },
-  paint(c,choice,kind,crop,basis,options,renderer,project,w,h,submitWorkshop){
+  paint(c,choice,kind,crop,basis,options,renderer,project,w,h){
     const m=choice.model;
     // Keep just one real snapshot per building. Use unclipped bounds at screen edges.
     const points=m.corners.map(p=>project(...p)).filter(Boolean);
@@ -129,13 +131,9 @@ export const lab={
     const x=Math.floor(Math.min(...xs))-1,y=Math.floor(Math.min(...ys))-1;
     const width=Math.ceil(Math.max(...xs))-x+1,height=Math.ceil(Math.max(...ys))-y+1;
     if(width<=0||height<=0||width>w||height>h)return null;
-    // Pixel rounding belongs only to the source canvas. Keep the doorway fixed
-    // in world space while the saved view is reused at different distances.
-    const foot=submitWorkshop&&project(m.origin.x,m.origin.z,0);
-    const span=Math.max(...xs)-Math.min(...xs);
-    const key=[!!foot,choice.angle,Math.round(basis.sp*8),Math.floor(Math.log2(foot?span:width)*1.5),options.night,options.snow].join('/');
+    const key=[choice.angle,Math.round(basis.sp*8),Math.floor(Math.log2(width)*1.5),options.night,options.snow].join('/');
     let item=pictures.get(m);
-    if(item?.key!==key||(foot&&(item.canvas.width>w||item.canvas.height>h))){
+    if(item?.key!==key){
       const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
       const ctx=canvas.getContext('2d'),rect={x,y,w:width,h:height};
       ctx.translate(-x,-y);
@@ -148,11 +146,7 @@ export const lab={
         }
         else renderer.drawSoftware(ctx,m,project,basis,options);
       }
-      item={key,canvas,span,dx:foot&&foot.x-x,dy:foot&&foot.y-y};pictures.set(m,item);
-    }
-    if(foot&&item.span>0){
-      const scale=span/item.span;
-      return submitWorkshop(item.canvas,foot.x-item.dx*scale,foot.y-item.dy*scale,scale);
+      item={key,canvas};pictures.set(m,item);
     }
     renderer.drawShadow(c,m,project,basis);
     c.drawImage(item.canvas,x,y,width,height);
