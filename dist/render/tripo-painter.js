@@ -1,3 +1,4 @@
+import {standingRig} from './tripo-idle.js';
 import {trainSeat} from './tripo-seat.js';
 import {visitorIdle} from '../game/visitor-idle.js';
 import {petRig} from './tripo-pet.js';
@@ -27,18 +28,25 @@ export async function createTripoPainter(){
   const walk=mixer.clipAction(T.AnimationClip.findByName(animations,'walk'));
   const seat=trainSeat(model);
   const rig=petRig(model);
-  let last;
+  const standing=standingRig(model);
+  let last,idleStart;
   const height=2.11;
   let palm;
   function paint(ctx,p,pose,walking,time,pet,passenger=false){
     // Two full strides in the Tripo clip. The GLB has forward travel removed.
     const sample=walking?Math.floor((time*WALK_CYCLES_PER_SECOND/2%1)*48):-1;
-    const idle=visitorIdle(time);
+    const still=!walking&&!pet&&!passenger;
+    if(!still)idleStart=undefined;
+    else if(idleStart===undefined||time<idleStart)idleStart=time;
+    // Reuse the painted frame between idle samples, even on 120 Hz phones.
+    const tick=still?Math.floor((time-idleStart)*12):-1;
+    const idle=visitorIdle(still?tick/12:time);
     const blink=Math.round(idle.blink*8)/8;
     const turn=passenger?Math.round(idle.turn*20)/20:0;
-    const key=[pose,sample,blink,passenger,turn,pet?.x,pet?.y].join(':');
+    const key=[pose,sample,tick,blink,passenger,turn,pet?.x,pet?.y].join(':');
     if(key!==last){
       model.userData.blink.value=blink;
+      standing.restore();
       rig.restore();
       seat.restore();
       if(walking){
@@ -48,6 +56,7 @@ export async function createTripoPainter(){
         walk.stop();
         mixer.update(0);
       }
+      if(still)standing.pose(tick/12,idle.turn,Math.min(1,tick/6));
       if(passenger)seat.sit(turn);
       if(pet)rig.reach(pose==='right'?1:-1,pet.x,pet.y);
       model.rotation.y=(headings.indexOf(pose)-2)*Math.PI/4;
