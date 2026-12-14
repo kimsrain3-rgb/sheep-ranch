@@ -647,3 +647,13 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - 로컬 Chromium 960×640 SwiftShader에서 오른쪽 방향키, 비교 버튼과 복귀 확인. 다운로드용 HTML은 목동 서버 API 미연결. 고정 링크의 실제 게임 실행과 실폰 FPS, 문·계단·동물 앞뒤 충돌, 별도 배포 검수는 남음. 노션 기록 확인 완료.
 - 이전 87cb1107323853e13ec6e742540a8c83c68f3533 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/87cb1107323853e13ec6e742540a8c83c68f3533/dist/index.html
 - 이후 af67995ab69012bf3b1488949f2f3591a58dc759 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/af67995ab69012bf3b1488949f2f3591a58dc759/dist/index.html?mint=tripo
+
+### 2026-12-14 — 내 모습에서 민트 3D 선택 미리보기
+
+- 최신 main 87cb110 기준. feature/mint-tripo-choice에 저장, 로컬 미리보기만 적용. 공개 배포 없음. ?mint=tripo 첫 입장 시 민트 3D. 본게임과 별도로 선택을 저장하고, 앉기·돌봄에는 손그림 사용. npm test 45개 통과.
+- dist/avatar-panel.js, game/visitor-appearance.js, index.html, style.css, visitor.js, render/mint-visitor.js, render/tripo-model.js, render/tripo-painter.js와 tests/tripo-walk.mjs 변경. 기존 비교 버튼은 내 모습 메뉴로 통합. 로딩 시 대기 화면과 실패 시 손그림 대체.
+- PC Chromium SwiftShader 960×640 및 별도 검수 680×460. 민트 자동 선택, D키 보행, 기존 2D 복귀, 본게임 밀짚모자 저장값 격리 확인. 실폰, 성능 전후 비교, 동물 밀집·출입·돌봄 실플레이 미검수. 다운로드본은 목동 서버 API 미연결.
+- 외부 고정 링크는 브라우저 응답 오류로 실행 미확인. 로컬 HTML 검수 완료.
+- 본게임 기준 87cb1107323853e13ec6e742540a8c83c68f3533 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/87cb1107323853e13ec6e742540a8c83c68f3533/dist/index.html
+- 이전 비교판 b57a7c399d757dee574625b494b69a1d92975179
+- 적용 후 669da60bbc14b1ae69fb730bff8d701e6ef33e1d https://raw.githack.com/kimsrain3-rgb/sheep-ranch/669da60bbc14b1ae69fb730bff8d701e6ef33e1d/dist/index.html?mint=tripo
