@@ -1883,17 +1883,9 @@ function prepareWorkshop(){
   return warmWorkshop().then(building=>{workshopError=!building;return building;});
 }
 if(typeof warmWorkshop==='function'&&typeof window!=='undefined'&&window.location?.protocol?.startsWith('http')){
-  const cover=$('ranch-loading');
-  if(cover)cover.hidden=false;
-  // One cover for both parallel loads. Keep the existing independent timeouts.
-  const workshop=new Promise(resolve=>{
-    const timer=setTimeout(resolve,12000);
-    prepareWorkshop().then(resolve,resolve).finally(()=>clearTimeout(timer));
-  });
-  const mint=currentAppearance().model==='tripo'?ensureTripo():null;
-  Promise.allSettled([workshop,mint]).then(()=>{
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(cover)cover.hidden=true;}));
-  });
+  // Preload both models without covering the welcome dialog or the meadow.
+  prepareWorkshop().catch(()=>{workshopError=true;});
+  if(currentAppearance().model==='tripo')ensureTripo();
 }
 function goFarmRoom(kind){
   if(kind==='workshop'&&typeof workshopReady==='function'&&!workshopReady()){
