@@ -680,3 +680,13 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - preview/mint-train-seat 미리보기 진단만 수행. 게임 설정 변경 및 본게임 배포 없음.
 - addb37efa08d1e70f748728eb49f615204aa4fd7 Chromium SwiftShader 960×640 배율 1, ?mint=tripo&perf=1. 같은 시작점에서 위 방향키. 1초 단위 표본 평균 정지 8.56 FPS, 보행 2D 4.74/4.52, 3D 4.34/4.28. 민트 WebGL 렌더·복사 구간 약 17~18ms. 전체 GPU 시간과 다름.
 - 검사용 브라우저에서만 나무 레이어 생략 6.1 FPS, 건물 그리기 생략 6.83, 둘 다 생략 11.57. 이동 시 카메라 좌표로 건물 캐시 갱신. 60ms 이상의 프레임은 dt 상한으로 이동량도 감소. 사용자 PC GPU 및 실측은 미확인.
+
+### 2026-12-14 — 숲을 향해 회전할 때 멈춤 수정과 뜨개공방 거리별 측정
+
+- preview/mint-forest-turn 로컬 수정·GitHub 푸시 및 민트 비공개 미리보기 갱신. 본게임 미배포. 외부 여우 이미지 읽기 실패가 게임을 멈추지 않게 수정.
+- main 87cb110, 작업 기준 ac3b2c990d4df951fa308d1650057c10cf15f2de (코드 addb37efa08d1e70f748728eb49f615204aa4fd7) https://raw.githack.com/kimsrain3-rgb/sheep-ranch/addb37efa08d1e70f748728eb49f615204aa4fd7/dist/index.html?mint=tripo
+- 수정 10caf4e9875b95c6e442ae5333e96d0133a5aa7f https://raw.githack.com/kimsrain3-rgb/sheep-ranch/10caf4e9875b95c6e442ae5333e96d0133a5aa7f/dist/index.html?mint=tripo · 비공개 https://mint-ranch-preview.kimsrain3.chatgpt.site 버전 appgver_a8eb1b20930c819186b77c4e4975dc66.
+- dist/render/fir-grove.js 여우 시트에 익명 CORS 적용, 허용 시 기존 채도 75%, 거부 시 원본 사용. dist/app.js 및 dist/index.html 캐시 갱신, tests/fir-grove.mjs에 정상·CORS 실패·픽셀 차단 검사. npm test 45개 통과.
+- 모바일 Chromium 390×844 DPR2 이전 외부 이미지 301 모의 시 getImageData SecurityError 및 프레임 중단 재현. 별도 검수자가 수정본 301 허용·거부 모두 360도 터치 회전, 탭과 키 이동, 민트 표시 확인. 실제 휴대폰 미검수.
+- 공방 진단은 이전 코드 SwiftShader, 배율 1, 줌 1.65, 피치 .18, x=8에서 프레임당 z +.12, 구간당 11개 간격. z=44에서 정면 11~11.2 FPS, 공방 레이어만 제외 21.3, 반대 방향 16.1. z=74 근접 9.4~10.3, 제외 18.9~23.6. 근접에서 회복되는 현상은 미재현. 공방 성능 변경 없음.
+- 실제 외부 수정 주소 모바일 모의에서 여우 이미지 301→200, 터치 회전 5회 후 이동·민트 표시와 20초까지 프레임 갱신 확인. 마지막 이동 표본 7.6 FPS, 그리기 93.1ms 중 건물 57.4ms로 저속 구간 남음.
