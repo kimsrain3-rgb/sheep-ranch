@@ -665,3 +665,18 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - 이후 837637f4049922d4e035c47184b2fc4dc184421c https://raw.githack.com/kimsrain3-rgb/sheep-ranch/837637f4049922d4e035c47184b2fc4dc184421c/dist/index.html?mint=tripo
 - dist/app.js, index.html, avatar-panel.js, visitor.js, game/mint-contact.js, render/interactions.js와 tripo 관련 모듈, tests/tripo-walk.mjs. 양의 볼 위치에 맞춰 3D 팔과 손을 배치하고 양이 앞에 있으면 같은 프레임의 손을 다시 표시.
 - npm test 45개 통과. 마지막 손 가림 보정 후 접촉·외형 관련 검사 재통과. Chromium 680×460 별도 검수에서 성체 두 마리 클릭 후 볼·엉덩이 접촉과 복귀 확인. 방향별 머리, 눈, 양쪽 새끼 양은 렌더링 검사. 실폰·장시간 성능·새끼 양 실제 클릭은 미검수. 외부 고정 링크 게임 실행 미확인. 비공개 미리보기 https://mint-ranch-preview.kimsrain3.chatgpt.site 버전 appgver_07c2b145b1c08191892c56f907e4a4ec.
+
+### 2026-12-14 — 민트 3D 열차 객실 착석과 휴대폰 미리보기
+
+- preview/mint-train-seat 로컬 수정·GitHub 푸시 및 비공개 미리보기 갱신. 공개 저장소 고정 링크와 QR 별도 제공. main·본게임 미배포.
+- 기준 main 87cb110, preview/mint-pet-clean 51eeb321c3cdd5403eb74eaa8770c19ec2e15b03 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/51eeb321c3cdd5403eb74eaa8770c19ec2e15b03/dist/index.html?mint=tripo
+- 이후 addb37efa08d1e70f748728eb49f615204aa4fd7 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/addb37efa08d1e70f748728eb49f615204aa4fd7/dist/index.html?mint=tripo
+- dist/visitor.js, render/tram-ride.js, tripo-model.js, tripo-painter.js, tripo-seat.js, avatar-panel.js, index.html, tests/tripo-walk.mjs. 객실 전용 다리·팔 자세와 깜빡임, 하차 시 관절 복원. 목장 앉기·먹이 주기는 기존 방식 유지.
+- npm test 및 자세 회귀 검사 통과. Chromium 800×540·360×643 모의 승차, 창밖 보기와 복귀, 회전, 정지 시 눈 깜빡임 확인. 무릎 관통 수정 후 재확인. 손에 치마가 다소 당겨짐. 실제 한국 휴대폰·실기 성능 및 하차 후 전체 여정 미검수.
+- https://mint-ranch-preview.kimsrain3.chatgpt.site 버전 appgver_5538e6cb52488191a568cf4d56209c3c 비공개 유지, 익명 401 확인. 외부 고정 주소 전후 HTML과 수정본 모듈·GLB HTTP 200, 브라우저는 Open the page 안내 표시. 수정본은 모바일 모의 브라우저에서 이 안내를 누른 뒤 GLB 200과 시작 버튼 터치 확인. 이전 버전 브라우저 실행 미확인. 목동 상태 API 404.
+
+### 2026-12-14 — PC 이동 지연 비교 측정
+
+- preview/mint-train-seat 미리보기 진단만 수행. 게임 설정 변경 및 본게임 배포 없음.
+- addb37efa08d1e70f748728eb49f615204aa4fd7 Chromium SwiftShader 960×640 배율 1, ?mint=tripo&perf=1. 같은 시작점에서 위 방향키. 1초 단위 표본 평균 정지 8.56 FPS, 보행 2D 4.74/4.52, 3D 4.34/4.28. 민트 WebGL 렌더·복사 구간 약 17~18ms. 전체 GPU 시간과 다름.
+- 검사용 브라우저에서만 나무 레이어 생략 6.1 FPS, 건물 그리기 생략 6.83, 둘 다 생략 11.57. 이동 시 카메라 좌표로 건물 캐시 갱신. 60ms 이상의 프레임은 dt 상한으로 이동량도 감소. 사용자 PC GPU 및 실측은 미확인.
