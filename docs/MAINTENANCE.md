@@ -639,3 +639,9 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - 검사는 npm test, node tests/ranch-c1.mjs, node tests/ranch-c1-panel.mjs로 실행한다. 별도 검수자 Chromium SwiftShader 360×643 DPR 3 터치 모의에서 모드 전환, 목장, 공방, 회전, 숲, 자동 시작과 중단을 확인했다. 지붕 가림 보정 후 A/B/C 20.95초와 인접 구간을 다시 확인했다. 먼 나무와 꽃은 약간 더 어둡고 부드럽게 보인다. 실제 휴대폰, 장시간 발열과 여러 기종 검수는 남아 있다.
 - 코드 f27b606fbb1e8f533d219b034a187d0f1996f9a2. 198초 완주와 역순 재검사 시작 및 중단 확인. 360×643 DPR 3 PC SwiftShader A/B/C 순서 이동 평균 7.3/7.8/13.2 FPS, 60ms 초과 87.8/86.2/71.3%, CPU 그리기 21.1/14.7/6.3ms. 입장 5.0/5.0/9.8 FPS, 숲길 5.9/6.4/9.0 FPS로 모의 목표 미달. 공방 가림과 결과창 완료 판정 수정 후 재측정한 값이다. 배포 결과는 노션 작업 일지에서 확인한다.
 - 고정 미리보기 후보(실행 미확인) https://raw.githack.com/kimsrain3-rgb/sheep-ranch/ab4db17ebca304e13c532b6f23ce4ab235742c02/dist/compare/index.html 및 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/f27b606fbb1e8f533d219b034a187d0f1996f9a2/dist/c1/index.html .
+
+### 2026-12-14 — 새 채팅과 미리보기의 야외 성능 인수인계
+
+- 기준 `main@87cb110`. C-1은 `dist/c1/scene.js`의 C 모드에서 `dist/c1/outdoor.js`를 호출한다. 일반 플레이는 `dist/index.html` → `dist/app.js` → `paintWorldLayers()` 경로다. 민트 미리보기 `10caf4e`에서도 일반 플레이의 C-1 미연결을 확인했다. 새 브랜치에서는 이 기록의 커밋과 실제 실행 경로를 다시 대조한다.
+- 사용자가 제공한 같은 휴대폰의 기존 2D C-1 비교 결과(정순/역순): Chrome 이동 47.0/46.6 FPS, 60ms 초과 0.2/0.2%. Edge 이동 56.7/53.4 FPS, 60ms 초과 0.0/0.2%. 일반 자유 플레이나 3D 주인공의 휴대폰 측정값은 별도다.
+- 다음 통합 작업은 실제 자유 플레이에 공통 야외 렌더러를 연결하고 동일한 야외에서 2D·3D 전환, 공방 접근, 회전, 숲길, 실내 복귀를 확인하는 것이다. 이번 변경은 공통 지침과 기록에만 적용했다.
