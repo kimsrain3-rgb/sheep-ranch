@@ -705,3 +705,12 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - 기준 `main@87cb110`. C-1은 `dist/c1/scene.js`의 C 모드에서 `dist/c1/outdoor.js`를 호출한다. 일반 플레이는 `dist/index.html` → `dist/app.js` → `paintWorldLayers()` 경로다. 민트 미리보기 `10caf4e`에서도 일반 플레이의 C-1 미연결을 확인했다. 새 브랜치에서는 이 기록의 커밋과 실제 실행 경로를 다시 대조한다.
 - 사용자가 제공한 같은 휴대폰의 기존 2D C-1 비교 결과(정순/역순): Chrome 이동 47.0/46.6 FPS, 60ms 초과 0.2/0.2%. Edge 이동 56.7/53.4 FPS, 60ms 초과 0.0/0.2%. 일반 자유 플레이나 3D 주인공의 휴대폰 측정값은 별도다.
 - 다음 통합 작업은 실제 자유 플레이에 공통 야외 렌더러를 연결하고 동일한 야외에서 2D·3D 전환, 공방 접근, 회전, 숲길, 실내 복귀를 확인하는 것이다. 이번 변경은 공통 지침과 기록에만 적용했다.
+
+### 2026-12-14 — 민트 자유 플레이 C-1 통합과 양 쓰다듬기 팔 연결
+
+- preview/mint-c1-play 로컬 수정·GitHub 푸시 및 민트 비공개 미리보기 갱신. main·본게임 미배포.
+- 기준 main 505171b3b806ff7894d617f8a3e70c083baa8f21 및 preview/mint-start-rail 53cbcea6031c40954a8f8cc4eaf7cf9b0cfaf207. 작업 공간 /workspace/scratch/0eb315f595db/ranch.
+- 이전 게임 0dac6fd2bdd9d3c10f5a4c1f376924277d5615b8 [이전 미리보기](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/0dac6fd2bdd9d3c10f5a4c1f376924277d5615b8/dist/index.html?mint=tripo&perf=1) 및 변경 후 2c72fcc75c485172dd1468ef522467d99fa89c32 [수정 미리보기](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/2c72fcc75c485172dd1468ef522467d99fa89c32/dist/index.html?mint=tripo&perf=1). 이전 게임은 로컬 비교, 새 링크는 모바일 모의 브라우저에서 걷기·360도 이상 회전 확인. 정적 링크의 /api/shepherd/status는 404. 비공개 사이트 appgver_159688c2370081918f1b4ccb46027ab2.
+- dist/index.html, app.js, c1/outdoor.js 등에서 2D·3D 민트 미리보기 야외에 C-1 연결. 건물 공통 렌더러와 거리별 정밀도 사용, 실내와 WebGL 불가 시 기존 경로 유지. 성능판에 C-1 야외 통합 CPU 시간 표시. tripo-pet.js와 tripo-painter.js에서 양털 위 손목 주변만 덧그리던 처리를 소매 전체와 손의 3D 위치에 맞춰 수정. 얼굴·등 쪽 확인.
+- npm test 45건, ranch-c1, ranch-c1-panel, tripo-walk, fir-grove 통과. 별도 Chromium 390×844 DPR2 터치 검수에서 메뉴 2D·3D 전환, 공방 출입, 열차 북극 왕복 후 야외 복귀·회전·보행 확인. 입구·역 위치와 승차 시작은 테스트로 설정. 하차 직후 각도에 따라 열차가 민트를 가림.
+- Chromium SwiftShader 360×593 DPR2, mint=tripo&perf=1 동일 모의 경로 1회씩. 첫 30초 15.12→13.26 FPS, 60ms 초과 43.9→93.5%, 배율 1.75→1 양쪽 동일. 이후 배율 1 공방 방향 16초 7.68→10.30, 회전 10초 12.18→16.66, 숲 10초 7.23→11.73 FPS. 이동·회전 전체 8.80→12.47 FPS, 60ms 초과 91.5→77.3%. 마지막 30개 계측판 평균 CPU 갱신 2.3→2.5, 그리기 88.5→28.9, 기타 20.6→4.6ms. GPU 총시간과 다름. 초기 성능 악화 조사 필요. 30 FPS 미달, 실폰·재방문 반복·장시간 메모리 검수 남음.
