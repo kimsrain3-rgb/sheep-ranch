@@ -751,3 +751,8 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - 승인한 미리보기 6a945913b153818f858ab76faaaedaaac7f29259 및 작업 기록 4ac179d0610b2262564f229b4e39870e44b0630b 기반. release/mint-dec14에서 dist/game/visitor-appearance.js 기본값만 변경, 기존 외형 저장값 보존. dist/index.html 모듈 캐시 갱신 및 tests/tripo-walk.mjs 재방문 검사. C-1 자유 플레이와 비교판 C, 공방 연속 3D, 민트 걷기·대기·열차·쓰다듬기, 준비 화면 제거 포함.
 - npm test 48건과 tripo-walk, ranch-c1, ranch-c1-panel 통과. 별도 검수 Chromium 390×844 DPR2 및 680×460에서 쿼리 없는 첫 실행, 2D·3D 저장 후 재방문, 정지·걷기·회전·양 교감·공방 출입·열차 복귀 확인. 입구·승차 위치 및 승차 시작은 테스트 설정. 하차 직후 시점에 따라 열차가 민트를 가리는 기존 현상 남음. 승인된 미리보기와 같은 렌더링 경로. 최종판 실제 휴대폰 성능 미검수.
 - main 4ff4832e91df210826af01a11332146d4958001e 첫 Pages 빌드가 tests/tripo-walk.mjs의 외부 three 모듈 참조로 중단. 게임에 동봉한 Three.js로 검사하도록 수정 후 재배포. 공개 결과는 작업 일지에서 확인.
+
+### 2026-12-14 — 블렌더 3D 민트 선택지 제거
+
+- /workspace/scratch/0eb315f595db/ranch release/mint-two-options 기준 main dad9a5d1045110b169bc6fe38308dd00694eb7a0. 본게임과 비교판에서 손그림 2D·민트 3D만 제공. 기존 블렌더 저장값은 모자·가방을 유지해 민트 3D로 해석. 이전 모델은 archive/blender-mint에 보존.
+- index.html, 두 scene.html, avatar-panel, visitor-appearance, visitor, interactions, tram-ride 변경. 이전 모델 로더 제거. tests/mint-model.mjs와 tripo-walk.mjs에서 메뉴·이전 설정 변환 검사 통과. C-1 야외 변경 없음. 공개 검수 및 배포 결과는 작업 일지에 기록.

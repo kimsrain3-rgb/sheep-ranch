@@ -4,7 +4,7 @@ import {Vector3,Quaternion,Group} from '../dist/vendor/three/three.module.js';
 import {resolveAppearance,applyAppearance,currentAppearance} from '../dist/game/visitor-appearance.js';
 assert.equal(currentAppearance().model,'tripo');
 assert.equal(resolveAppearance({id:'straw',model:'tripo'}).model,undefined);
-assert.equal(resolveAppearance({id:'mint',model:'3d'}).model,'3d');
+assert.equal(resolveAppearance({id:'mint',model:'3d'}).model,'tripo');
 const saved=new Map();
 globalThis.localStorage={setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)};
 assert.ok(applyAppearance({id:'mint',model:'tripo',hat:true,bag:true}));

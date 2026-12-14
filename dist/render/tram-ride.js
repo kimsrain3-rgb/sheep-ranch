@@ -3,7 +3,6 @@ import {BarnInteriorView} from '../game/barn-camera.js';
 import {TRAM_STOP} from '../game/tram-station.js';
 import {drawVisitor,visitorPose} from '../visitor.js?v=limb-light-1';
 import {currentAppearance} from '../game/visitor-appearance.js';
-import {mintModelReady} from './mint-model.js';
 import {onMintArtLoaded} from './mint-visitor.js';
 import {drawTramCabin} from './buildings-three.js?v=tram-station-1';
 
@@ -131,7 +130,7 @@ export function drawTramRide(scenery,cabin,name,progress,yaw,pitch,windowView=fa
   // On tall screens leave the bottom action row below the shoes.
   if(!windowView)pitch+=h>w ? .22 : .12;
   const turned=coachView.yaw!==yaw||coachView.pitch!==pitch;
-  const ready=look.model==='tripo'?tripoReady():mintModelReady();
+  const ready=look.model==='tripo'&&tripoReady();
   const changed=resized||turned||look!==lastLook||lastModelReady!==ready||windowView!==lastWindowView;
   const tick=Math.floor(clock*24);
   if(changed||(!windowView&&tick!==lastTick)){

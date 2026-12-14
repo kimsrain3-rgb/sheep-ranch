@@ -1,6 +1,5 @@
 import {presets,hairColors,outfitColors,resolveAppearance,currentAppearance,applyAppearance} from './game/visitor-appearance.js';
 import {drawVisitor} from './visitor.js?v=limb-light-1';
-import {ensureMintModel,mintModelReady} from './render/mint-model.js';
 import {onMintArtLoaded} from './render/mint-visitor.js';
 
 import {ensureTripo,tripoReady} from './render/tripo-model.js';
@@ -41,15 +40,13 @@ function refresh(){
   byId('mint-model').hidden=!mint;
   const model=mint&&draft.model;
   const tripo=model==='tripo';
-  const ready=tripo?tripoReady:mintModelReady;
-  const load=tripo?ensureTripo:ensureMintModel;
   for(const radio of byId('mint-model').querySelectorAll('input')) radio.checked=radio.value===(model||'2d');
   const status=byId('mint-model-status');
   status.textContent=tripo?'열차에서도 민트 3D가 보여요. 목장에 앉거나 먹이를 줄 때는 손그림으로 표현해요.':'';
-  byId('avatar-apply').disabled=!!model&&!ready();
-  if(model&&!ready()){
+  byId('avatar-apply').disabled=!!model&&!tripoReady();
+  if(model&&!tripoReady()){
     status.textContent='3D 캐릭터를 불러오는 중…';
-    load().then(loaded=>{
+    ensureTripo().then(loaded=>{
       if(!panel.open||draft.model!==model)return;
       if(loaded)refresh();
       else status.textContent='3D를 불러오지 못했어요. 다른 모습을 선택해 주세요.';

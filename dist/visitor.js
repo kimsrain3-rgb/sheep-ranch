@@ -4,7 +4,6 @@ import {drawLimb,drawHand,trouserColor} from './render/visitor-limbs.js';
 import { currentAppearance } from './game/visitor-appearance.js';
 import { drawVisitorHead, drawVisitorClothes } from './render/visitor-look.js';
 import {gaitLegs,armSwing} from './game/gait.js';
-import {drawMintModel} from './render/mint-model.js';
 import {drawMintVisitor,drawMintAccessories} from './render/mint-visitor.js';
 import {drawKneelingVisitor} from './render/milk-pose.js?v=limb-light-1';
 // World heading is resolved relative to the orbit camera, including while standing.
@@ -20,7 +19,6 @@ export function drawVisitor(c,p,{time=0,seatedIdleTime,walking=false,seated=fals
    return;
  }
  const idle=!walking&&(!seated||seatedIdleTime!==undefined)&&!feeding&&!reaching&&!petting&&!milking?visitorIdle(seated?seatedIdleTime:time):null;
- if(appearance.model==='3d' && drawMintModel(c,p,{time,walking,seated,feeding,reaching,petting,milking,lambSize,pose,appearance,label,idle}))return;
  if(appearance.id==='mint' && drawMintVisitor(c,p,{time,walking,seated,feeding,reaching,petting,milking,lambSize,pose,appearance,label,idle}))return;
  pose=pose.split('-')[0];
  if(milking||(petting&&lambSize<.5))return drawKneelingVisitor(c,p,{pose,lambSize,petting,appearance});

@@ -23,7 +23,7 @@ export function resolveAppearance(value) {
   const hair = Object.hasOwn(hairColors, value?.hair) ? value.hair : preset.hair;
   const outfit = Object.hasOwn(outfitColors, value?.outfit) ? value.outfit : preset.outfit;
   const [,coat,shade,sleeve] = outfitColors[outfit];
-  if (preset.id==='mint') return {...preset,...(['3d','tripo'].includes(value?.model)?{model:value.model}:{}),hairColor:'#58483f',coat:outfitColors.mint[1],
+  if (preset.id==='mint') return {...preset,...(['3d','tripo'].includes(value?.model)?{model:'tripo'}:{}),hairColor:'#58483f',coat:outfitColors.mint[1],
     shade:outfitColors.mint[2],sleeve:outfitColors.mint[3],hat:value?.hat===true,bag:value?.bag===true};
   return {id:preset.id,hair,outfit,hairColor:hairColors[hair][1],coat,shade,sleeve};
 }
