@@ -729,3 +729,18 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - dist/c1/outdoor.js 및 dist/compare/lod.js에서 C-1 야외 공방 사진 교체와 3D 전환을 제거하고 보이는 동안 동일 모델 사용. 민트 자유 플레이와 비교판 C 공통, 화면 밖 제외 유지. docs/REGRESSIONS.md와 tests/workshop-anchor.mjs 보강. npm test 46건과 C-1 검사 통과.
 - 로컬 Chromium 488×668 접근 133프레임 전부 같은 3D 모델, 사진 0회. 새 고정 링크 390×844 DPR2 회전·이동 C-1 확인. 목동 상태 API 기존 404. 실폰 재검수 필요.
 - SwiftShader 360×593 DPR2 기존 및 수정 각 1회. 첫 30초 15.65→11.77 FPS, 60ms 초과 49.5→98.9%, 배율 1.75→1. 이후 배율 1 공방 접근 15.18→10.32, 회전 18.80→18.33, 숲 11.55→7.28, 이동 평균 15.19→11.69 FPS, 60ms 초과 60.3→70.6%. 마지막 30개 패널 CPU 갱신 2.3→2.8, 그리기 22.5→27.0, 기타 3.3→4.1ms. 동시 검사 영향 가능. 30 FPS 미달, 원거리 3D 비용 및 실폰 반복 속도 확인 필요.
+
+### 2026-12-14 — 바람목장 중간 준비 화면 제거
+
+- preview/mint-direct-start 로컬 수정 및 GitHub 푸시. 본게임·main 미배포. 이전 공방 흔들림 해소 사용자 확인.
+- /workspace/scratch/0eb315f595db/ranch 기준 preview/mint-continuous-workshop a832eaed14800efcaeb25e16905bb53196d5014d. [이전](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/6723a68a54c33d2fab1a925335dacf3db36e5cb4/dist/index.html?mint=tripo&perf=1) 6723a68a54c33d2fab1a925335dacf3db36e5cb4 → [수정](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/9f9dd3a53d67e6875e1e874d0d500e9a5e1fa2cc/dist/index.html?mint=tripo&perf=1) 9f9dd3a53d67e6875e1e874d0d500e9a5e1fa2cc.
+- dist/index.html, dist/app.js에서 베이지색 준비 화면과 화면 해제 대기를 제거. 공방과 민트는 뒤에서 로드. 기존 환영 안내 및 다시 보지 않기 유지. 민트 C-1 야외 공방 연속 3D 유지. 본게임·자동 비교판 변경 없음.
+- tests/direct-start.mjs 추가, npm test 47건 및 tripo-walk, ranch-c1 통과. 로컬 Chromium 390×844 DPR2 터치 모의에서 두 모델 요청을 지연시킨 채 환영 안내와 산책 시작, 준비 화면 부재 확인. 로딩 완료 후 C-1, 재방문 안내 생략 확인. 새 버전 실폰 미검수. 새 고정 주소에서 준비 화면 0개, 회전·보행 C-1 확인. 정적 링크 목동 상태 API 기존 404.
+
+### 2026-12-14 — 민트 3D 대기 자세와 시선
+
+- preview/mint-breathing 로컬 수정·GitHub 푸시. 준비 화면 제거 포함. main과 본게임 미배포.
+- /workspace/scratch/0eb315f595db/ranch preview/mint-direct-start [이전](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/9f9dd3a53d67e6875e1e874d0d500e9a5e1fa2cc/dist/index.html?mint=tripo&perf=1) 9f9dd3a53d67e6875e1e874d0d500e9a5e1fa2cc → [수정](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/6a945913b153818f858ab76faaaedaaac7f29259/dist/index.html?mint=tripo&perf=1) 6a945913b153818f858ab76faaaedaaac7f29259.
+- dist/render/tripo-idle.js 및 tripo-painter.js에서 서 있을 때만 허리·머리·양팔 관절을 움직여 호흡, 체중 이동, 좌우 시선과 눈 깜빡임을 표현. 12Hz 샘플 재사용 및 동작 전환 시 기본 자세 복구. 공방과 야외 C-1 유지. 일반 게임과 비교판 변경 없음.
+- tests/tripo-idle.mjs 추가. npm test 48건 및 tripo-walk, ranch-c1 통과. 앞·뒤 모습과 15초 실제 모델 대기 애니메이션 확인. 새 고정 링크 Chromium 터치 모의 390×844 DPR2 준비 화면 없음, 카메라 회전·걷기 C-1 확인. 정적 사이트 목동 상태 404 기존. 실폰 미검수.
+- SwiftShader 360×593 DPR2 동일 경로 각 1회. C-1 활성화 뒤 첫 30초 정지 10.87→9.59 FPS, 60ms 초과 모두 100%, 배율 1.75→1. 배율 1 공방 접근 10.45→11.83, 회전 19.44→19.38, 숲 9.84→9.74 FPS. 이동 평균 12.79→13.32 FPS, 60ms 초과 68.5→67.1%. 마지막 30개 패널 평균 CPU 갱신 2.3→2.3, 그리기 24.7→25.5, 기타 3.5→3.8ms. 동시 검사 영향 가능. 정지 속도 저하, 30 FPS 미달. 실폰 반복 측정 필요.
