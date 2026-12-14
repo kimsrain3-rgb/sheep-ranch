@@ -690,3 +690,12 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - 모바일 Chromium 390×844 DPR2 이전 외부 이미지 301 모의 시 getImageData SecurityError 및 프레임 중단 재현. 별도 검수자가 수정본 301 허용·거부 모두 360도 터치 회전, 탭과 키 이동, 민트 표시 확인. 실제 휴대폰 미검수.
 - 공방 진단은 이전 코드 SwiftShader, 배율 1, 줌 1.65, 피치 .18, x=8에서 프레임당 z +.12, 구간당 11개 간격. z=44에서 정면 11~11.2 FPS, 공방 레이어만 제외 21.3, 반대 방향 16.1. z=74 근접 9.4~10.3, 제외 18.9~23.6. 근접에서 회복되는 현상은 미재현. 공방 성능 변경 없음.
 - 실제 외부 수정 주소 모바일 모의에서 여우 이미지 301→200, 터치 회전 5회 후 이동·민트 표시와 20초까지 프레임 갱신 확인. 마지막 이동 표본 7.6 FPS, 그리기 93.1ms 중 건물 57.4ms로 저속 구간 남음.
+
+### 2026-12-14 — 시작 준비 화면 통합과 화면 밖 선로 그리기 생략
+
+- preview/mint-start-rail 로컬 수정, GitHub 푸시 및 비공개 미리보기 갱신. main·본게임 미배포.
+- main 87cb110, 기준 b851b6ae4a9326abc04ddfda4ef050721c648273 (게임 10caf4e9875b95c6e442ae5333e96d0133a5aa7f). 수정 0dac6fd2bdd9d3c10f5a4c1f376924277d5615b8 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/0dac6fd2bdd9d3c10f5a4c1f376924277d5615b8/dist/index.html?mint=tripo&perf=1 · 비공개 https://mint-ranch-preview.kimsrain3.chatgpt.site appgver_c71796a58ecc81918c4ec7a51e2f9506.
+- dist/index.html, avatar-panel.js, app.js에서 개별 준비창을 하나로 통합. 공방 12초·민트 15초 대기 한도 유지. dist/render/buildings-three.js에서 선로 삼각형을 구간별로 묶어 시야 밖이면 그리기 생략. tests/tram-station.mjs에 세로·가로 회전 검사 추가.
+- npm test 45개 통과. 별도 검수 Chromium 390×844 DPR2 첫 방문·재입장 및 터치 시작 정상. 환영창이 떠 있으면 준비 문구가 가려짐. 역 터치 회전 8시점 선로 잘림 없음.
+- 사용자 폰 기존 캡처 50초 6.8 FPS, 기찻길 59.8ms, 건물 37.8ms. 별도 SwiftShader 모의 360×593, 배율 1, 줌 1.65, x=0 z=8부터 공방 방향 36프레임 2회. 기찻길 4.8/4.2→0.1/0.1ms, FPS 5.80/6.94→6.34/5.67. 갱신 2.5/3.0→3.5/5.7, 그리기 128.3/101.9→123.8/140.2, 기타 33.3/26.5→32.9/35.0ms. 모두 60ms 초과. CPU 구간이며 전체 GPU 시간과 다름. 병행 작업 영향 가능. 30FPS 미달, 건물 비용과 실폰 재검수 남음.
+- 외부 고정 링크 시작 터치 및 준비창 1개 숨김 확인. 8초 시점 3.8 FPS, 건물 147.5ms. 목동 상태 API 404.
