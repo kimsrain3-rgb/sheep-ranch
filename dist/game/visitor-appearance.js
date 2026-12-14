@@ -30,13 +30,16 @@ export function resolveAppearance(value) {
 function readAppearance() {
   let saved;
   try { saved=JSON.parse(localStorage.getItem(appearanceKey)); } catch {}
-  return resolveAppearance(saved??{id:'mint',model:'tripo'});
+  // A new visit starts with Mint. Keep accessories independent of the last outfit.
+  return resolveAppearance({id:'mint',model:'tripo',hat:saved?.hat,bag:saved?.bag});
 }
 let active = readAppearance();
+let accessories={hat:active.hat,bag:active.bag};
 export function currentAppearance() { return active; }
 export function applyAppearance(value) {
   active = resolveAppearance(value);
-  const {id,hair,outfit,hat,bag,model} = active;
-  try { localStorage.setItem(appearanceKey, JSON.stringify({id,hair,outfit,hat,bag,model})); return true; }
+  const {id,hair,outfit,model} = active;
+  if(id==='mint')accessories={hat:active.hat,bag:active.bag};
+  try { localStorage.setItem(appearanceKey, JSON.stringify({id,hair,outfit,...accessories,model})); return true; }
   catch { return false; }
 }

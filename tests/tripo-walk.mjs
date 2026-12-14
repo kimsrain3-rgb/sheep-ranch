@@ -12,7 +12,7 @@ const restored=(await import('../dist/game/visitor-appearance.js?reload')).curre
 assert.deepEqual([restored.model,restored.hat,restored.bag],['tripo',true,true]);
 assert.ok(applyAppearance({id:'mint',model:'2d'}));
 assert.equal(currentAppearance().model,undefined);
-assert.equal((await import('../dist/game/visitor-appearance.js?reload2D')).currentAppearance().model,undefined);
+assert.equal((await import('../dist/game/visitor-appearance.js?reload2D')).currentAppearance().model,'tripo');
 const b=readFileSync(new URL('../dist/assets/mint-tripo.glb',import.meta.url));
 const n=b.readUInt32LE(12);
 const g=JSON.parse(b.toString('utf8',20,20+n));
@@ -34,7 +34,7 @@ const preview=await import('../dist/game/visitor-appearance.js?preview');
 assert.equal(preview.currentAppearance().model,'tripo');
 assert.notEqual(preview.appearanceKey,"wind-sheep-meadow.visitor-look.v1");
 preview.applyAppearance({id:'mint',model:'2d'});
-assert.equal((await import('../dist/game/visitor-appearance.js?previewReload')).currentAppearance().model,undefined);
+assert.equal((await import('../dist/game/visitor-appearance.js?previewReload')).currentAppearance().model,'tripo');
 
 const {mintContact}=await import('../dist/game/mint-contact.js');
 const {paintedCheek}=await import('../dist/game/painted-sheep-contact.js');

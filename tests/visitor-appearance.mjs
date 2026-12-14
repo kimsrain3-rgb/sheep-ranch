@@ -87,7 +87,12 @@ for(const [seconds,ranch,arctic] of [[2,true,false],[6,true,false],[8,true,true]
 }
 delete globalThis.window;
 const reload=async tag=>(await import('../dist/game/visitor-appearance.js?'+tag)).currentAppearance();
-assert.deepEqual(await reload('returning'),currentAppearance());
+assert.ok(applyAppearance({id:'mint',model:'2d',hat:true,bag:true}));
+assert.equal(currentAppearance().model,undefined);
+assert.ok(applyAppearance({id:'straw'}));
+assert.equal(currentAppearance().id,'straw');
+const returning=await reload('returning');
+assert.deepEqual([returning.id,returning.model,returning.hat,returning.bag],['mint','tripo',true,true]);
 storage.set(appearanceKey,'{invalid');
 assert.equal((await reload('invalid')).id,'mint');
 delete globalThis.localStorage;

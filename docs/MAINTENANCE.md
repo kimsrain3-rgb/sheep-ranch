@@ -756,3 +756,8 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 
 - /workspace/scratch/0eb315f595db/ranch release/mint-two-options 기준 main dad9a5d1045110b169bc6fe38308dd00694eb7a0. 본게임과 비교판에서 손그림 2D·민트 3D만 제공. 기존 블렌더 저장값은 모자·가방을 유지해 민트 3D로 해석. 이전 모델은 archive/blender-mint에 보존.
 - index.html, 두 scene.html, avatar-panel, visitor-appearance, visitor, interactions, tram-ride 변경. 이전 모델 로더 제거. tests/mint-model.mjs와 tripo-walk.mjs에서 메뉴·이전 설정 변환 검사 통과. C-1 야외 변경 없음. 공개 검수 및 배포 결과는 작업 일지에 기록.
+
+### 2026-12-14 — 매번 민트 3D로 시작
+
+- /workspace/scratch/0eb315f595db/ranch release/mint-on-entry 기준 main a7b6684e974db62b4633dbf5a954f06809c954bc. 요청에 따라 기존 설정이 손그림이거나 다른 차림이어도 새로 열면 민트 3D로 시작한다. 플레이 중 외형 선택은 유지하고 소품 설정은 별도 보존한다.
+- dist/game/visitor-appearance.js 및 index.html 모듈 갱신. tests/visitor-appearance.mjs, tripo-walk.mjs, mint-model.mjs 재방문 검사 통과. 야외 C-1 및 모델 파일 그대로. 배포 상태는 작업 일지에 기록.
