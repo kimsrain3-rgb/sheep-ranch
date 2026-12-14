@@ -639,3 +639,11 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - 검사는 npm test, node tests/ranch-c1.mjs, node tests/ranch-c1-panel.mjs로 실행한다. 별도 검수자 Chromium SwiftShader 360×643 DPR 3 터치 모의에서 모드 전환, 목장, 공방, 회전, 숲, 자동 시작과 중단을 확인했다. 지붕 가림 보정 후 A/B/C 20.95초와 인접 구간을 다시 확인했다. 먼 나무와 꽃은 약간 더 어둡고 부드럽게 보인다. 실제 휴대폰, 장시간 발열과 여러 기종 검수는 남아 있다.
 - 코드 f27b606fbb1e8f533d219b034a187d0f1996f9a2. 198초 완주와 역순 재검사 시작 및 중단 확인. 360×643 DPR 3 PC SwiftShader A/B/C 순서 이동 평균 7.3/7.8/13.2 FPS, 60ms 초과 87.8/86.2/71.3%, CPU 그리기 21.1/14.7/6.3ms. 입장 5.0/5.0/9.8 FPS, 숲길 5.9/6.4/9.0 FPS로 모의 목표 미달. 공방 가림과 결과창 완료 판정 수정 후 재측정한 값이다. 배포 결과는 노션 작업 일지에서 확인한다.
 - 고정 미리보기 후보(실행 미확인) https://raw.githack.com/kimsrain3-rgb/sheep-ranch/ab4db17ebca304e13c532b6f23ce4ab235742c02/dist/compare/index.html 및 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/f27b606fbb1e8f533d219b034a187d0f1996f9a2/dist/c1/index.html .
+
+### 2026-12-14 — 민트 Tripo 3D 보행 비교
+
+- preview/mint-tripo-walk-1214에 로컬 구현과 GitHub 저장 완료. 공개 미배포. ?mint=tripo에서 78관절 민트의 정지·걷기와 기존 모습 전환. 앉기·돌봄은 기존 캐릭터. Chromium PC 키 이동과 전환, 8방향 렌더링, npm test 44개 및 별도 보행 검사 통과. 실폰·성능 비교·전체 상호작용 검수 전.
+- main 87cb110 기준. dist/visitor.js, dist/render/tripo-preview.js 및 tripo-painter.js, dist/assets/mint-tripo.glb, tests/tripo-walk.mjs. Tripo 걷기의 전진값을 빼고 치맛단 관절 가중치와 발끝 잘림을 수정. 원래 의상 설정을 저장하거나 덮어쓰지 않는다.
+- 로컬 Chromium 960×640 SwiftShader에서 오른쪽 방향키, 비교 버튼과 복귀 확인. 다운로드용 HTML은 목동 서버 API 미연결. 고정 링크의 실제 게임 실행과 실폰 FPS, 문·계단·동물 앞뒤 충돌, 별도 배포 검수는 남음. 노션 기록 확인 완료.
+- 이전 87cb1107323853e13ec6e742540a8c83c68f3533 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/87cb1107323853e13ec6e742540a8c83c68f3533/dist/index.html
+- 이후 af67995ab69012bf3b1488949f2f3591a58dc759 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/af67995ab69012bf3b1488949f2f3591a58dc759/dist/index.html?mint=tripo
