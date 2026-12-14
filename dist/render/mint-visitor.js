@@ -11,7 +11,7 @@ const sleeves = [
 ];
 function loadArt(file, version = 'ink-2') {
   if (typeof Image === 'undefined') return null;
-  const img = new Image();
+  const img = Object.assign(new Image(),{crossOrigin:'anonymous'});
   img.src = new URL(file + '?v=' + version, import.meta.url).href;
   return img;
 }

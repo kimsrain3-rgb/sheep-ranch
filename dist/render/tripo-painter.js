@@ -21,6 +21,8 @@ export async function createTripoPainter(){
   const frame=document.createElement('canvas');
   frame.width=264;frame.height=336;
   const ink=frame.getContext('2d');
+  const sleeve=frame.cloneNode(false),front=sleeve.getContext('2d');
+  scene.traverse(node=>{if(node.isLight)node.layers.enable(1)});
   const mixer=new T.AnimationMixer(model);
   const walk=mixer.clipAction(T.AnimationClip.findByName(animations,'walk'));
   const seat=trainSeat(model);
@@ -58,25 +60,30 @@ export async function createTripoPainter(){
       gpu.render(scene,camera);
       ink.clearRect(0,0,264,336);
       ink.drawImage(gpu.domElement,0,0);
+      if(pet){
+        camera.layers.set(1);
+        try{
+          gpu.render(scene,camera);
+          front.clearRect(0,0,sleeve.width,sleeve.height);
+          front.drawImage(gpu.domElement,0,0);
+        }finally{camera.layers.set(0)}
+      }
       last=key;
     }
     ctx.save();
     ctx.translate(p.x,p.y);ctx.scale(p.s,p.s);
     if(!passenger){ctx.fillStyle='#2e482d30';ctx.beginPath();ctx.ellipse(0,.025,.46,.11,0,0,Math.PI*2);ctx.fill();}
-    palm=pet?{x:(pose==='right'?1:-1)*pet.x,y:-pet.y,time}:null;
+    palm=pet?{time,left:camera.left}:null;
     ctx.drawImage(frame,camera.left*height,-1.06*height,.88*height,1.12*height);
     ctx.restore();
   }
-  // Reuse the same rendered hand after the sheep layer, without a second GL draw.
+  // Composite the complete sleeve, using the same projection as the body.
   paint.foreground=(ctx,p,time)=>{
     if(!palm||palm.time!==time)return;
     ctx.save();
     ctx.translate(p.x,p.y);
     ctx.scale(p.s*height,p.s*height);
-    ctx.beginPath();
-    ctx.arc(palm.x,palm.y,.075,0,2*Math.PI);
-    ctx.clip();
-    ctx.drawImage(frame,camera.left,-1.06,.88,1.12);
+    ctx.drawImage(sleeve,palm.left,-1.06,.88,1.12);
     ctx.restore();
   };
   return paint;

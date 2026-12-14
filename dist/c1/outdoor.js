@@ -46,7 +46,7 @@ export class Outdoor{
     if(railway)this.shared.prepareRailway();
     if(this.shared.lost)throw Error('그래픽 연결이 끊어졌어요. 다시 열어 주세요.');
   }
-  forest(layers,time,yaw){this.meadow.update(this,time);this.grove.collect(this,layers,time,yaw)}
+  forest(layers,time,yaw,pet){this.meadow.update(this,time);this.grove.collect(this,layers,time,yaw,pet)}
   shadow(layer){drawGroundShadow(this.base,layer,this.project,this.basis,this.w,this.h)}
   tile(x,y,w,h,d,paint,max=460){
     const x0=Math.max(0,Math.floor(x)),y0=Math.max(0,Math.floor(y));
@@ -65,7 +65,7 @@ export class Outdoor{
     try{paint(ctx)}finally{ctx.restore();this.target=this.base}
     page.add(cell,x0,y0,width,height,d);
   }
-  draw(layers,door,time,setContext){
+  draw(layers,door,time,setContext,options={night:false,snow:false},ratio=1){
     const s=this.shared,{base,basis,project,w,h}=this;
     s.setLodgeDoor(door);
     const hub=project(-57.3,-45,17.8);
@@ -73,16 +73,18 @@ export class Outdoor{
     const list=[],visible=[];
     const kinds=layers.filter(a=>a.building&&a.building!=='shed').map(a=>a.building);
     if(this.railway)kinds.push('tram-track');
-    const options={night:false,snow:false};
+
     for(const kind of kinds){
       const source=s.buildings[kind];
+      if(!source&&kind==='workshop')continue;
       if(!source)throw Error('모델을 준비하지 못했습니다. '+kind);
+      if(source.trackVisible&&!source.trackVisible(basis,w,h))continue;
       const choice=lab.select(source,kind,prepareBuilding,s);
       if(choice.skip)continue;
       const m=choice.model,crop=buildingScreenBounds(m,project,basis,w,h);
       if(!crop)continue;
       lab.count(choice,kind);
-      if(choice.flat){
+      if(choice.flat&&crop.right-crop.left+4<w&&crop.bottom-crop.top+4<h){
         const p=project(m.origin.x,m.origin.z+m.model.userData.spec.depth/2,0);
         if(!p)continue;
         // The far image is regenerated only on quantized angle/scale changes.
@@ -118,9 +120,10 @@ export class Outdoor{
         },layer.actor&&!layer.hero?(p.depth>65?36:p.depth>38?72:220):460);
     }
     const gl=s.renderer;
-    if(gl.domElement.width!==w||gl.domElement.height!==h)gl.setSize(w,h,false);
-    gl.setViewport(0,0,w,h);gl.setScissorTest(false);
-    s.ambient.intensity=2.1;s.sun.intensity=2.2;s.roomLight.intensity=0;
+    const pw=Math.floor(w*ratio),ph=Math.floor(h*ratio);
+    if(gl.domElement.width!==pw||gl.domElement.height!==ph)gl.setSize(pw,ph,false);
+    gl.setViewport(0,0,pw,ph);gl.setScissorTest(false);
+    s.ambient.intensity=options.night?.75:2.1;s.sun.intensity=options.night?.4:2.2;s.roomLight.intensity=0;
     syncBuildingCamera(s.camera,basis,{x:0,y:0,w,h});
     for(const m of visible)m.visible=true;
     this.meadow.batch.show(w,h);this.cotton.show(w,h);

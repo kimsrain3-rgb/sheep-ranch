@@ -139,6 +139,7 @@ function drawFox(c,p,a,yaw){
     foxImage.crossOrigin='anonymous';
     foxImage.onerror=()=>{
       // A host without CORS can still display the original artwork.
+      if(document.getElementById?.('graphics'))return;
       foxImage=new Image();
       foxSheet=foxImage;
       foxImage.src=src;

@@ -1,6 +1,8 @@
+import {Outdoor} from './c1/outdoor.js';
+import {lab as outdoorLOD} from './compare/lod.js';
 import {currentAppearance} from './game/visitor-appearance.js';
 import {ensureTripo} from './render/tripo-model.js';
-import {frameMeter} from './game/frame-meter.js?v=rail-meter-1';
+import {frameMeter} from './game/frame-meter.js?v=c1-play';
 import {addCottonField} from './render/cotton-field.js';
 import {drawGroundShadow} from './render/ground-shadow.js';
 import {visitorStep,passageTraffic} from './game/visitor-avoidance.js?v=narrow-yield-1';
@@ -31,7 +33,7 @@ import {MeadowTime} from './game/meadow-time.js?v=chosen-time-2';
 import {SheepBond} from './game/bond.js?v=night-barn';
 import {WeatherShelter} from './game/shelter.js?v=solid-buildings-2';
 import {LambPlay} from './game/lamb-play.js?v=solid-buildings-2';
-import {workshopEye,warmWorkshop,workshopReady,setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=rail-bounds-1';
+import {workshopEye,warmWorkshop,workshopReady,setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=mint-c1';
 import {windmillStage,windmillStatus,windmillCountdown,windmillOpeningLabel} from './game/windmill-construction.js?v=countdown-1';
 import {drawWeather,drawFriendBadge} from './render/weather.js?v=night-barn';
 import {setupMeadowPanel} from './meadow-panel.js?v=chosen-time-2';
@@ -52,7 +54,7 @@ import { drawInteraction } from './render/interactions.js?v=limb-light-1';
 import { MeadowView } from './orbit.js?v=zoom500';
 import { drawVisitor,drawHammock,visitorPose } from './visitor.js?v=limb-light-1';
 import { drawPasture,trees,drawWindmill,drawFirTree,firTree } from './pasture.js?v=ground-shadows-1';
-const canvas=document.querySelector('#world'),c=canvas.getContext('2d');
+const canvas=document.querySelector('#world');let c=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 let W,H,dpr,started=false,feeding=false,seated=false,hammocking=false,walkingToHammock=false,sunset=false,selected=null,feedCount=0,friends=new Set(),t=0,last=0,toastUntil=0,paused=false;
 const recordedMilestones = new Set();
@@ -548,7 +550,7 @@ function background(showGrove){
   drawHills(c,view,W,H,atmosphere);
   if(showGrove)drawForestFloor(c,project,view.basis(W,H),W,H,atmosphere);
   drawBridgeDeck(c,project);
-  drawVegetation(c,grass,project,t,W,H);
+  if(!usingOutdoor)drawVegetation(c,grass,project,t,W,H);
   for(const pile of interaction.hayPiles)drawHayPile(c,project(pile.x,pile.z),pile);
   for(const a of sheep)if(a.state==='drinking'){const dx=CONFIG.pond.x-a.x,dz=CONFIG.pond.z-a.z,d=Math.hypot(dx,dz)||1;drawRipples(c,project(a.x+dx/d*.8,a.z+dz/d*.8,.03),t);}
 }
@@ -799,13 +801,16 @@ function outdoorVisitorFeet(){
   return project(player.x,player.z,deck ? deck+.025 : undefined);
 }
 let visibleWildlife=[];
-function paintWorldLayers(layers){
+function preparePicking(layers){
   const visibleBuildings=new Set(layers.filter(layer=>layer.building).map(layer=>layer.building));
   const hub=project(CONFIG.windmill.x,CONFIG.windmill.entrance.z,17.8);
   const sailsInView=hub&&hub.x>-8*hub.s&&hub.x<W+8*hub.s&&hub.y>-8*hub.s&&hub.y<H+8*hub.s;
-  const meshes=[...getBuildingOcclusionMeshes({snow:atmosphere.kind==='snow',millTime:sailsInView?t:undefined,lodgeDoor:entranceDoors.lodge}).filter(mesh=>visibleBuildings.has(mesh.kind)),...(visibleBuildings.has('shed')?[shedOccluder]:[])];
+  const meshes=[...getBuildingOcclusionMeshes({choices:usingOutdoor?outdoorLOD.choices:null,snow:atmosphere.kind==='snow',millTime:sailsInView?t:undefined,lodgeDoor:entranceDoors.lodge}).filter(mesh=>visibleBuildings.has(mesh.kind)),...(visibleBuildings.has('shed')?[shedOccluder]:[])];
   const prepare=()=>buildingOcclusion.prepare(view.basis(W,H),W,H,meshes,view===lookoutView?.12:.8);
   if(timed)timed('building',prepare);else prepare();
+}
+function paintWorldLayers(layers){
+  preparePicking(layers);
   layers.forEach(layer=>layer.depth=layer.projected?.depth??project(layer.x??0,layer.z,layer.height)?.depth??-1);
   layers.sort((a,b)=>b.depth-a.depth);
   visibleWildlife=layers.filter(layer=>layer.wildlife&&layer.depth>0).reverse();
@@ -824,12 +829,35 @@ function paintWorldLayers(layers){
     else drawWorldLayer(layer);
   }
 }
+let outdoor,usingOutdoor=false,disabledOutdoor=false,pickLayers,overlay;
+function setOutdoorActive(active){
+  if(usingOutdoor===active&&canvas.dataset?.renderer)return;
+  usingOutdoor=active;
+  if(outdoor){
+    outdoor.shared.renderer.domElement.style.display=active?'block':'none';
+    overlay.canvas.style.display=active?'block':'none';
+  }
+  if(canvas.dataset)canvas.dataset.renderer=active?'C-1':'Canvas';
+}
+function startOutdoor(){
+  if(typeof Outdoor==='undefined'||disabledOutdoor||!workshopReady())return false;
+  if(!outdoor){
+    outdoor=new Outdoor(grass);
+    outdoor.shared.renderer.domElement.style.display='none';
+    const effects=document.createElement('canvas');
+    effects.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;background:transparent';
+    document.body.appendChild(effects);
+    overlay=effects.getContext('2d');
+  }
+  return !outdoor.shared.lost;
+}
 function drawOutdoorScenery(interiorKind,showVisitor=true){
+  const gpu=usingOutdoor&&!interiorKind&&showVisitor;
   const showGrove=groveVisible(project,W,H);
   if(timed)timed('land',()=>background(showGrove));else background(showGrove);
   const railwayVisible=Math.hypot(view.target.x-TRAM_STATION.x,view.target.z-TRAM_STATION.z)<115;
   const railwayLighting={snow:atmosphere.kind==='snow',night:atmosphere.night,label:false};
-  if(railwayVisible){
+  if(railwayVisible&&!gpu){
     const draw=()=>drawBuilding3D(c,'tram-track',project,view,W,H,{...railwayLighting,shadow:false});
     if(timed)timed('rail',draw);else draw();
   }
@@ -861,16 +889,28 @@ function drawOutdoorScenery(interiorKind,showVisitor=true){
       : interaction.active?.phase==='playing' ? visitorPose(interaction.active.animal.x-player.x,interaction.active.animal.z-player.z,view.yaw)
       : visitorPose(player.headingX??0,player.headingZ??1,view.yaw);
     layers.push({
-      x:player.x,z:player.z,projected:feet,cover:{halfWidth:2.8,above:3,below:.5},draw:()=>drawVisitor(c,feet,{
+      hero:true,x:player.x,z:player.z,projected:feet,cover:{halfWidth:2.8,above:3,below:.5},draw:()=>drawVisitor(c,feet,{
         time:t,walking:player.walking,seated,feeding,petting:!!petTarget,petContact:mintContact(feet,contactPoint,petTarget,t),milking:interaction.active?.kind==='milk'&&interaction.active.phase==='playing',lambSize:petTarget?.size??interaction.active?.animal.size,pose:facing
       })
     });
   }
-  addCottonField(layers,c,project,path);
+  if(gpu){
+    const basis=view.basis(W,H);
+    outdoorLOD.mode='B';
+    outdoorLOD.begin(basis,project,W,H);
+    outdoor.shared.setMillStage(windmillStage());
+    outdoor.start(c,basis,project,W,H,showGrove,railwayVisible);
+  }
+  const cottonStart=layers.length;
+  addCottonField(layers,gpu?outdoor.pen:c,project,path);
+  if(gpu)for(let i=cottonStart;i<layers.length;i++)layers[i].cotton=true;
   layers.push({x:8,z:84,building:'workshop',draw:()=>drawBuilding3D(c,'workshop',project,view,W,H,railwayLighting)});
   const treeStart=layers.length;
-  addBirchLayers(layers,c,project,W,H);
-  if(showGrove)addForestLayers(layers,c,project,W,H,t,view.yaw,forestPet);
+  if(gpu)outdoor.forest(layers,t,view.yaw,forestPet);
+  else{
+    addBirchLayers(layers,c,project,W,H);
+    if(showGrove)addForestLayers(layers,c,project,W,H,t,view.yaw,forestPet);
+  }
   for(const a of meadowTrees)layers.push({
     x:a.x,z:a.z,shadowRadius:a.size*.95,cover:{halfWidth:a.size*1.3,above:a.size*1.8,below:.4},draw:()=>{
       const p=project(a.x,a.z);if(p&&p.x>-300&&p.x<W+300)tree(p.x,p.y,p.s*a.size/45);
@@ -900,7 +940,7 @@ function drawOutdoorScenery(interiorKind,showVisitor=true){
     const owl=owlPosition(t,CONFIG.barn,owlTree);
     layers.push({x:owl.x,z:owl.z,height:owl.y,shadowRadius:.65,shadowOpacity:.45,cover:{halfWidth:1.8,above:1.8,below:.8},draw:()=>drawOwl(c,project(owl.x,owl.z,owl.y),t,owl.flying)});
   }
-  addGardenLayers(c,project,layers,W,H);
+  if(!gpu)addGardenLayers(c,project,layers,W,H);
   addBridgeRails(layers);
   if(!interiorKind && showVisitor && started && (lowPet||interaction.active||interaction.carrying)){
     const feet=outdoorVisitorFeet();
@@ -911,9 +951,21 @@ function drawOutdoorScenery(interiorKind,showVisitor=true){
     if(feet)layers.push({projected:{...feet,depth:Math.min(feet.depth,target?target.depth:feet.depth)},
       cover:{halfWidth:5,above:4,below:1},draw:()=>drawInteraction(c,controller,player,project,t,feet)});
   }
+  if(gpu){
+    for(const a of sheep)a.screen=null;
+    shepherd.screen=null;
+    visibleWildlife=layers.filter(a=>a.wildlife).map(a=>({...a,depth:a.projected.depth})).sort((a,b)=>a.depth-b.depth);
+    pickLayers=layers.filter(a=>a.building);
+    const submit=()=>outdoor.draw(layers,entranceDoors.lodge,t,ctx=>{c=ctx},railwayLighting,dpr);
+    if(timed)timed('outdoor',submit);else submit();
+    return;
+  }
   paintWorldLayers(interiorKind?layers.filter(layer=>layer.building!==interiorKind):layers);
 }
 function render(){
+  const outside=!farmVisit.inside&&!lodgeVisit.inside&&!barnVisit.inside;
+  try{setOutdoorActive(outside&&startOutdoor())}
+  catch(error){disabledOutdoor=true;console.warn('C-1 unavailable',error);setOutdoorActive(false)}
   if(farmVisit.inside){renderInsideFarmRoom();return;}
   if(lodgeVisit.inside){renderInsideLodge();return;}
   if(barnVisit.inside){renderInsideBarn();return;}
@@ -923,7 +975,23 @@ function render(){
   c.fillStyle=sunset?'#586d41':'#5c813f';
   c.fillRect(0,0,W,H);
   c.save();
-  drawOutdoorScenery();
+  try{drawOutdoorScenery()}
+  catch(error){
+    if(!usingOutdoor)throw error;
+    c.restore();disabledOutdoor=true;setOutdoorActive(false);
+    console.warn('C-1 fallback',error);
+    return render();
+  }
+  const baseContext=c;
+  if(usingOutdoor){
+    if(overlay.canvas.width!==canvas.width||overlay.canvas.height!==canvas.height){
+      overlay.canvas.width=canvas.width;overlay.canvas.height=canvas.height;
+    }
+    overlay.setTransform(dpr,0,0,dpr,0,0);
+    overlay.clearRect(0,0,W,H);
+    if(particles.length||selected&&interaction.busy)preparePicking(pickLayers);
+    c=overlay;
+  }
   for(const p of particles){
     const v=project(p.x,p.z,p.y);
     if(v&&!buildingOcclusion.occluded(v.x,v.y,v.depth)){
@@ -932,8 +1000,9 @@ function render(){
       c.globalAlpha=1;
     }
   }
-  c.restore();
   drawWeather(c,W,H,t,atmosphere);
+  c=baseContext;
+  c.restore();
   if(millMode)refreshMillPanel();
   if(selected&&interaction.busy){
     const base=project(selected.x,selected.z,2.1*selected.size),p=base&&view.toScreen(base.x,base.y);
@@ -959,6 +1028,7 @@ boardingView.yaw=2.83;
 boardingView.pitch=.095;
 boardingView.eyeHeight=1.9;
 function captureBoardingPlatform(){
+  setOutdoorActive(false);
   const previous=view;
   view=boardingView;
   view.orbitFocal=Math.min(W*.87,H*.68);
@@ -1310,6 +1380,7 @@ function tapWorld(screenX,screenY){
     else barnVisit.walkTo(ground,player);
     marker={x:player.tx,z:player.tz};return;
   }
+  if(usingOutdoor&&pickLayers)preparePicking(pickLayers);
   // Visible animals/NPCs have priority over the wall behind them. Buildings
   // are picked from the same nearest-surface map used to draw them, never
   // from their bounding rectangle (which also includes open sky and grass).

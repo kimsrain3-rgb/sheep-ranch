@@ -34,6 +34,8 @@ export function petRig(model){
     const axis=new T.Vector3(0,0,1).applyQuaternion(bone.parent.getWorldQuaternion(new T.Quaternion()).invert());
     bone.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis,angle));
   }
+  // Render just the articulated sleeve and mitten over a foreground animal.
+  arm.traverse(node=>node.layers.enable(1));
   const sideUniform=model.userData.petSide;
   return {
     restore(){

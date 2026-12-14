@@ -1,18 +1,18 @@
 import {drawLayeredLamb} from './lamb.js?v=head-posture-1';
 import {paintedHeadNod} from '../game/painted-sheep-contact.js';
-const handSheep = typeof Image === 'undefined' ? null : new Image();
+const handSheep = typeof Image === 'undefined' ? null : Object.assign(new Image(),{crossOrigin:'anonymous'});
 if(handSheep) handSheep.src = new URL('./hand-sheep.png', import.meta.url).href;
 const handParts = typeof Image === 'undefined' ? [] : ['body','head','leg0','leg1','leg2','leg3'].map(name=>{
-  const image=new Image(); image.src=new URL(`./hand-${name}.png`,import.meta.url).href; return image;
+  const image=Object.assign(new Image(),{crossOrigin:'anonymous'}); image.src=new URL(`./hand-${name}.png`,import.meta.url).href; return image;
 });
 const newSheepParts = typeof Image === 'undefined' ? [] : ['body','head','ears','leg0','leg1','leg2','leg3'].map(name=>{
-  const image=new Image(); image.src=new URL(`./new-sheep-${name}.png`,import.meta.url).href; return image;
+  const image=Object.assign(new Image(),{crossOrigin:'anonymous'}); image.src=new URL(`./new-sheep-${name}.png`,import.meta.url).href; return image;
 });
 const thirdSheepParts = typeof Image === 'undefined' ? [] : ['body','head','leg0','leg1','leg2','leg3'].map(name=>{
-  const image=new Image(); image.src=new URL(`./third-sheep-${name}.png`,import.meta.url).href; return image;
+  const image=Object.assign(new Image(),{crossOrigin:'anonymous'}); image.src=new URL(`./third-sheep-${name}.png`,import.meta.url).href; return image;
 });
 const fifthSheepParts = typeof Image === 'undefined' ? [] : ['body','head','leg0','leg1','leg2','leg3'].map(name=>{
-  const image=new Image(); image.src=new URL(`./fifth-sheep-${name}.png`,import.meta.url).href; return image;
+  const image=Object.assign(new Image(),{crossOrigin:'anonymous'}); image.src=new URL(`./fifth-sheep-${name}.png`,import.meta.url).href; return image;
 });
 
 export function drawSheep(c,a,{

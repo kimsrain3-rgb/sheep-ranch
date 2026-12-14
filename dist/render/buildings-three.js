@@ -88,7 +88,7 @@ function woodPattern(context,texture,uv,points){
   return pattern;
 }
 
-function prepareBuilding(model,origin,cullBackFaces=false){
+export function prepareBuilding(model,origin,cullBackFaces=false){
   model.position.set(origin.x,origin.y??0,-origin.z);model.updateWorldMatrix(true,true);
   const bounds=new THREE.Box3().setFromObject(model),corners=[];
   for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push([x,-z,y]);
@@ -513,6 +513,7 @@ export function workshopEye(b){
   return {...b,x:8.50+b.x/3.7,z:84.64+b.z/5.25-1.65*Math.max(0,b.cy)**4,height:1.15+b.height*.92};
 }
 let shared=null;
+export function outdoorRenderer(){return shared??=new BuildingRenderer()}
 export function warmWorkshop(){
   shared??=new BuildingRenderer();
   return shared.loadWorkshop();
@@ -529,16 +530,19 @@ export function pickLodgeStairs(...args){shared??=new BuildingRenderer();return 
 export function drawLodgeRoom3D(...args){shared??=new BuildingRenderer();return shared.drawLodgeRoom(...args);}
 export function drawBarnRoom3D(...args){shared??=new BuildingRenderer();return shared.drawBarnRoom(...args);}
 
-export function getBuildingOcclusionMeshes({snow=false,millTime,lodgeDoor=0}={}){
+export function getBuildingOcclusionMeshes({choices,snow=false,millTime,lodgeDoor=0}={}){
   shared??=new BuildingRenderer();
   shared.setLodgeDoor(lodgeDoor);
   shared.setMillStage(windmillStage());
   if(millTime!==undefined&&shared.buildings.windmill.stage===10)shared.turnSails(millTime);
   return Object.values(shared.buildings).filter(building=>building.model.userData.kind!=='tram-track').map(building=>{
+    const choice=choices?.get(building);
+    if(choice?.skip)return null;
+    if(choice?.proxy)return choice.proxy;
     if(building.workshopDepth)return building.workshopDepth;
     const key=snow?'snowOcclusion':'dryOcclusion';
     return building[key]??={kind:building.model.userData.kind,near:.8,skipNearCrossing:building.model.userData.kind==='barn',polygons:building.faces.filter(face=>(!face.snow||snow)&&!face.material.transparent).map(face=>face.points)};
-  });
+  }).filter(Boolean);
 }
 
 // World-space vertices of the rendered GLB, including its centering and scale.

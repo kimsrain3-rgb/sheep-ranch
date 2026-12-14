@@ -1,7 +1,7 @@
 import {LAMB_SPRITE} from '../assets/sheep/lamb/lamb-sprite.js?v=lamb-8';
 
 const parts=LAMB_SPRITE.parts.map(part=>{
-  const image=typeof Image==='undefined'?null:new Image();
+  const image=typeof Image==='undefined'?null:Object.assign(new Image(),{crossOrigin:'anonymous'});
   if(image)image.src=new URL(`../assets/sheep/lamb/${part.name}.png`,import.meta.url).href;
   return {...part,image};
 });

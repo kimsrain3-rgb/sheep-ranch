@@ -54,7 +54,7 @@ export class Grove{
     }
     for(const b of this.batches)b.texture.needsUpdate=true;
   }
-  collect(frame,layers,time,yaw){
+  collect(frame,layers,time,yaw,pet){
     const {basis,project,w,h,showGrove,pen}=frame;
     for(const batch of this.batches)batch.reset();
     const visible=[];
@@ -77,7 +77,7 @@ export class Grove{
     if(showGrove){
       // Keep wildlife on the original movement/pose path; static art was registered above.
       const moving=new Set(wildlifeAt(time).map(a=>a.x));
-      addForestLayers(layers,pen,(x,z,y)=>moving.has(x)?project(x,z,y):null,w,h,time,yaw);
+      addForestLayers(layers,pen,(x,z,y)=>moving.has(x)?project(x,z,y):null,w,h,time,yaw,pet);
     }
     frame.visiblePlants=visible.length;
   }

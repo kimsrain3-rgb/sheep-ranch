@@ -14,7 +14,7 @@ for(let row=0;row<7;row++){
   }
 }
 
-const bush=typeof Image==='undefined'?null:new Image();
+const bush=typeof Image==='undefined'?null:Object.assign(new Image(),{crossOrigin:'anonymous'});
 if(bush)bush.src=new URL('./cotton-bush.png',import.meta.url).href;
 export function addCottonField(layers,c,project,path){
 
