@@ -761,3 +761,4 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 
 - /workspace/scratch/0eb315f595db/ranch release/mint-on-entry 기준 main a7b6684e974db62b4633dbf5a954f06809c954bc. 요청에 따라 기존 설정이 손그림이거나 다른 차림이어도 새로 열면 민트 3D로 시작한다. 플레이 중 외형 선택은 유지하고 소품 설정은 별도 보존한다.
 - dist/game/visitor-appearance.js 및 index.html 모듈 갱신. tests/visitor-appearance.mjs, tripo-walk.mjs, mint-model.mjs 재방문 검사 통과. 야외 C-1 및 모델 파일 그대로. 배포 상태는 작업 일지에 기록.
+- 후속 검수에서 느린 미리보기 연결로 15초 뒤 모델이 도착하면 계속 손그림으로 남는 현상 재현. release/mint-late-load 기준 a57d10622e3317658bd92abb1ed9d98f76d822c2. dist/render/tripo-model.js의 시간 제한 제거 및 dist/index.html 캐시 갱신. 실제 로드 오류 시 손그림 대체 유지.

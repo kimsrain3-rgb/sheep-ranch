@@ -5,19 +5,16 @@ export function ensureTripo(){
   return pending;
 }
 async function loadTripo(){
-  let timer;
+  // Painting already falls back to 2D while loading. Accept a late model
+  // without blocking entry or overriding a different outfit chosen meanwhile.
   try{
-    const load=import('./tripo-painter.js').then(m=>m.createTripoPainter());
-    const timeout=new Promise((_,reject)=>{
-      timer=setTimeout(()=>reject(new Error('Mint loading timed out')),15000);
-    });
-    const draw=await Promise.race([load,timeout]);
-    painter=draw;
+    const {createTripoPainter}=await import('./tripo-painter.js');
+    painter=await createTripoPainter();
     return true;
   }catch(error){
     console.warn('Mint 3D unavailable',error);
     return false;
-  }finally{clearTimeout(timer);}
+  }
 }
 export function drawTripo(ctx,feet,pose,walking,time,pet,passenger){
   if(!feet)return false;
