@@ -1,3 +1,4 @@
+import {trainSeat} from './tripo-seat.js';
 import {visitorIdle} from '../game/visitor-idle.js';
 import {petRig} from './tripo-pet.js';
 import {finishMint} from './tripo-finish.js';
@@ -22,18 +23,22 @@ export async function createTripoPainter(){
   const ink=frame.getContext('2d');
   const mixer=new T.AnimationMixer(model);
   const walk=mixer.clipAction(T.AnimationClip.findByName(animations,'walk'));
+  const seat=trainSeat(model);
   const rig=petRig(model);
   let last;
   const height=2.11;
   let palm;
-  function paint(ctx,p,pose,walking,time,pet){
+  function paint(ctx,p,pose,walking,time,pet,passenger=false){
     // Two full strides in the Tripo clip. The GLB has forward travel removed.
     const sample=walking?Math.floor((time*WALK_CYCLES_PER_SECOND/2%1)*48):-1;
-    const blink=Math.round(visitorIdle(time).blink*8)/8;
-    const key=[pose,sample,blink,pet?.x,pet?.y].join(':');
+    const idle=visitorIdle(time);
+    const blink=Math.round(idle.blink*8)/8;
+    const turn=passenger?Math.round(idle.turn*20)/20:0;
+    const key=[pose,sample,blink,passenger,turn,pet?.x,pet?.y].join(':');
     if(key!==last){
       model.userData.blink.value=blink;
       rig.restore();
+      seat.restore();
       if(walking){
         walk.play();
         mixer.setTime(walk.getClip().duration*sample/48);
@@ -41,6 +46,7 @@ export async function createTripoPainter(){
         walk.stop();
         mixer.update(0);
       }
+      if(passenger)seat.sit(turn);
       if(pet)rig.reach(pose==='right'?1:-1,pet.x,pet.y);
       model.rotation.y=(headings.indexOf(pose)-2)*Math.PI/4;
       const shift=pet?(pose==='right'?.16:-.16):0;
@@ -56,7 +62,7 @@ export async function createTripoPainter(){
     }
     ctx.save();
     ctx.translate(p.x,p.y);ctx.scale(p.s,p.s);
-    ctx.fillStyle='#2e482d30';ctx.beginPath();ctx.ellipse(0,.025,.46,.11,0,0,Math.PI*2);ctx.fill();
+    if(!passenger){ctx.fillStyle='#2e482d30';ctx.beginPath();ctx.ellipse(0,.025,.46,.11,0,0,Math.PI*2);ctx.fill();}
     palm=pet?{x:(pose==='right'?1:-1)*pet.x,y:-pet.y,time}:null;
     ctx.drawImage(frame,camera.left*height,-1.06*height,.88*height,1.12*height);
     ctx.restore();

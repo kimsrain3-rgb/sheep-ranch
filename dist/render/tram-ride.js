@@ -1,3 +1,4 @@
+import {tripoReady} from './tripo-model.js';
 import {BarnInteriorView} from '../game/barn-camera.js';
 import {TRAM_STOP} from '../game/tram-station.js';
 import {drawVisitor,visitorPose} from '../visitor.js?v=limb-light-1';
@@ -130,11 +131,12 @@ export function drawTramRide(scenery,cabin,name,progress,yaw,pitch,windowView=fa
   // On tall screens leave the bottom action row below the shoes.
   if(!windowView)pitch+=h>w ? .22 : .12;
   const turned=coachView.yaw!==yaw||coachView.pitch!==pitch;
-  const changed=resized||turned||look!==lastLook||lastModelReady!==mintModelReady()||windowView!==lastWindowView;
+  const ready=look.model==='tripo'?tripoReady():mintModelReady();
+  const changed=resized||turned||look!==lastLook||lastModelReady!==ready||windowView!==lastWindowView;
   const tick=Math.floor(clock*24);
   if(changed||(!windowView&&tick!==lastTick)){
     lastTick=tick;
-    lastLook=look;lastModelReady=mintModelReady();lastWindowView=windowView;
+    lastLook=look;lastModelReady=ready;lastWindowView=windowView;
     coachView.yaw=yaw;coachView.pitch=pitch;
     coachView.eyeHeight=windowView ? 2.65 : 2.70;
     coachView.target.x=TRAM_STOP.x+eyeX;

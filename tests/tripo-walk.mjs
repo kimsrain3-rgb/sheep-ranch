@@ -53,3 +53,27 @@ for(const side of [-1,1]){
   }
 }
 assert.equal(mintContact(null,null,null,0),null);
+
+const {trainSeat}=await import('../dist/render/tripo-seat.js');
+const {Group}=await import('three');
+const nodes=g.nodes.map(({name,rotation,translation})=>{
+  const obj=new Group();obj.name=name;
+  if(rotation)obj.quaternion.fromArray(rotation);
+  if(translation)obj.position.fromArray(translation);
+  return obj;
+});
+g.nodes.forEach(({children},i)=>children?.forEach(j=>nodes[i].add(nodes[j])));
+const model=new Group();
+for(const i of g.scenes[0].nodes)model.add(nodes[i]);
+const pos=name=>model.getObjectByName(name).getWorldPosition(new Vector3());
+const feet=pos('R_Foot'),seat=trainSeat(model);
+for(const turn of [-1,0,1]){
+  seat.sit(turn);
+  for(const side of ['L','R']){
+    const knee=pos(side+'_Calf');
+    assert(knee.x>pos(side+'_Thigh').x,'knees point forward');
+    assert(pos(side+'_Foot').y<knee.y,'boots hang below knees');
+  }
+  seat.restore();
+  assert(feet.distanceTo(pos('R_Foot'))<1e-6,'standing pose returns on exit');
+}

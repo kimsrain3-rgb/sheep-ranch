@@ -52,7 +52,7 @@ function refresh(){
   const load=tripo?ensureTripo:ensureMintModel;
   for(const radio of byId('mint-model').querySelectorAll('input')) radio.checked=radio.value===(model||'2d');
   const status=byId('mint-model-status');
-  status.textContent=tripo?'걷기와 쓰다듬기는 민트 3D로, 앉기와 먹이 주기는 손그림으로 표현해요.':'';
+  status.textContent=tripo?'열차에서도 민트 3D가 보여요. 목장에 앉거나 먹이를 줄 때는 손그림으로 표현해요.':'';
   byId('avatar-apply').disabled=!!model&&!ready();
   if(model&&!ready()){
     status.textContent='3D 캐릭터를 불러오는 중…';

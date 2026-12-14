@@ -14,7 +14,8 @@ export function visitorPose(dx=0,dz=1,yaw=0){
  return ['front','front-right','right','back-right','back','back-left','left','front-left'][sector];
 }
 export function drawVisitor(c,p,{time=0,seatedIdleTime,walking=false,seated=false,feeding=false,reaching=false,petting=false,petContact=null,milking=false,lambSize=.33,pose='back',appearance=currentAppearance(),label=true}={}){
- if(appearance.model==='tripo'&&!seated&&!feeding&&!reaching&&!milking&&drawTripo(c,p,pose,walking&&!petting,time,petting?(petContact||{x:.32,y:.38}):null)){
+ const passenger=seated&&seatedIdleTime!==undefined;
+ if(appearance.model==='tripo'&&(!seated||passenger)&&!feeding&&!reaching&&!milking&&drawTripo(c,p,pose,walking&&!petting&&!seated,passenger?seatedIdleTime:time,petting?(petContact||{x:.32,y:.38}):null,passenger)){
    drawMintAccessories(c,p,{pose,appearance:petting?{...appearance,bag:false}:appearance,label,time,walking});
    return;
  }
