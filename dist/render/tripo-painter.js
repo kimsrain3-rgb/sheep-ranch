@@ -1,3 +1,6 @@
+import {visitorIdle} from '../game/visitor-idle.js';
+import {petRig} from './tripo-pet.js';
+import {finishMint} from './tripo-finish.js';
 import * as T from '../vendor/three/three.module.js';
 import {GLTFLoader} from '../vendor/three/loaders/GLTFLoader.js';
 import {WALK_CYCLES_PER_SECOND} from '../game/gait.js';
@@ -5,6 +8,7 @@ import {WALK_CYCLES_PER_SECOND} from '../game/gait.js';
 const headings=['front','front-right','right','back-right','back','back-left','left','front-left'];
 export async function createTripoPainter(){
   const {scene:model,animations}=await new GLTFLoader().loadAsync(new URL('../assets/mint-tripo.glb',import.meta.url).href);
+  finishMint(model);
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-.44,.44,1.06,-.06,.1,10);
   camera.position.set(0,.5,4);
   camera.lookAt(0,0,0);
@@ -18,12 +22,18 @@ export async function createTripoPainter(){
   const ink=frame.getContext('2d');
   const mixer=new T.AnimationMixer(model);
   const walk=mixer.clipAction(T.AnimationClip.findByName(animations,'walk'));
+  const rig=petRig(model);
   let last;
-  return (ctx,p,pose,walking,time)=>{
+  const height=2.11;
+  let palm;
+  function paint(ctx,p,pose,walking,time,pet){
     // Two full strides in the Tripo clip. The GLB has forward travel removed.
     const sample=walking?Math.floor((time*WALK_CYCLES_PER_SECOND/2%1)*48):-1;
-    const key=pose+sample;
+    const blink=Math.round(visitorIdle(time).blink*8)/8;
+    const key=[pose,sample,blink,pet?.x,pet?.y].join(':');
     if(key!==last){
+      model.userData.blink.value=blink;
+      rig.restore();
       if(walking){
         walk.play();
         mixer.setTime(walk.getClip().duration*sample/48);
@@ -31,7 +41,14 @@ export async function createTripoPainter(){
         walk.stop();
         mixer.update(0);
       }
+      if(pet)rig.reach(pose==='right'?1:-1,pet.x,pet.y);
       model.rotation.y=(headings.indexOf(pose)-2)*Math.PI/4;
+      const shift=pet?(pose==='right'?.16:-.16):0;
+      if(camera.left!==shift-.44){
+        camera.left=shift-.44;
+        camera.right=shift+.44;
+        camera.updateProjectionMatrix();
+      }
       gpu.render(scene,camera);
       ink.clearRect(0,0,264,336);
       ink.drawImage(gpu.domElement,0,0);
@@ -40,8 +57,21 @@ export async function createTripoPainter(){
     ctx.save();
     ctx.translate(p.x,p.y);ctx.scale(p.s,p.s);
     ctx.fillStyle='#2e482d30';ctx.beginPath();ctx.ellipse(0,.025,.46,.11,0,0,Math.PI*2);ctx.fill();
-    const height=2.11;
-    ctx.drawImage(frame,-.44*height,-1.06*height,.88*height,1.12*height);
+    palm=pet?{x:(pose==='right'?1:-1)*pet.x,y:-pet.y,time}:null;
+    ctx.drawImage(frame,camera.left*height,-1.06*height,.88*height,1.12*height);
+    ctx.restore();
+  }
+  // Reuse the same rendered hand after the sheep layer, without a second GL draw.
+  paint.foreground=(ctx,p,time)=>{
+    if(!palm||palm.time!==time)return;
+    ctx.save();
+    ctx.translate(p.x,p.y);
+    ctx.scale(p.s*height,p.s*height);
+    ctx.beginPath();
+    ctx.arc(palm.x,palm.y,.075,0,2*Math.PI);
+    ctx.clip();
+    ctx.drawImage(frame,camera.left,-1.06,.88,1.12);
     ctx.restore();
   };
+  return paint;
 }

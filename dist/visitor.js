@@ -13,9 +13,9 @@ export function visitorPose(dx=0,dz=1,yaw=0){
  const sector=(Math.round(Math.atan2(side,-away)/(Math.PI/4))+8)%8;
  return ['front','front-right','right','back-right','back','back-left','left','front-left'][sector];
 }
-export function drawVisitor(c,p,{time=0,seatedIdleTime,walking=false,seated=false,feeding=false,reaching=false,petting=false,milking=false,lambSize=.33,pose='back',appearance=currentAppearance(),label=true}={}){
- if(appearance.model==='tripo'&&!seated&&!feeding&&!reaching&&!petting&&!milking&&drawTripo(c,p,pose,walking,time)){
-   drawMintAccessories(c,p,{pose,appearance,label,time,walking});
+export function drawVisitor(c,p,{time=0,seatedIdleTime,walking=false,seated=false,feeding=false,reaching=false,petting=false,petContact=null,milking=false,lambSize=.33,pose='back',appearance=currentAppearance(),label=true}={}){
+ if(appearance.model==='tripo'&&!seated&&!feeding&&!reaching&&!milking&&drawTripo(c,p,pose,walking&&!petting,time,petting?(petContact||{x:.32,y:.38}):null)){
+   drawMintAccessories(c,p,{pose,appearance:petting?{...appearance,bag:false}:appearance,label,time,walking});
    return;
  }
  const idle=!walking&&(!seated||seatedIdleTime!==undefined)&&!feeding&&!reaching&&!petting&&!milking?visitorIdle(seated?seatedIdleTime:time):null;

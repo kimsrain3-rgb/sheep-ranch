@@ -45,6 +45,7 @@ import { drawSheep as renderSheep } from './render/sheep.js?v=head-posture-1';
 import { drawCompanion } from './render/companions.js?v=night-barn';
 import { drawOwl,owlPosition } from './render/owl.js?v=1';
 import { makeVegetation,drawVegetation,drawHayPile,drawRipples } from './render/details.js?v=ground-shadows-1';
+import {mintContact} from './game/mint-contact.js';
 import { drawInteraction } from './render/interactions.js?v=limb-light-1';
 import { MeadowView } from './orbit.js?v=zoom500';
 import { drawVisitor,drawHammock,visitorPose } from './visitor.js?v=limb-light-1';
@@ -859,7 +860,7 @@ function drawOutdoorScenery(interiorKind,showVisitor=true){
       : visitorPose(player.headingX??0,player.headingZ??1,view.yaw);
     layers.push({
       x:player.x,z:player.z,projected:feet,cover:{halfWidth:2.8,above:3,below:.5},draw:()=>drawVisitor(c,feet,{
-        time:t,walking:player.walking,seated,feeding,petting:!!petTarget,milking:interaction.active?.kind==='milk'&&interaction.active.phase==='playing',lambSize:petTarget?.size??interaction.active?.animal.size,pose:facing
+        time:t,walking:player.walking,seated,feeding,petting:!!petTarget,petContact:mintContact(feet,contactPoint,petTarget,t),milking:interaction.active?.kind==='milk'&&interaction.active.phase==='playing',lambSize:petTarget?.size??interaction.active?.animal.size,pose:facing
       })
     });
   }

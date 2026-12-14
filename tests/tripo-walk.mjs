@@ -34,3 +34,22 @@ assert.equal(preview.currentAppearance().model,'tripo');
 assert.notEqual(preview.appearanceKey,"wind-sheep-meadow.visitor-look.v1");
 preview.applyAppearance({id:'mint',model:'2d'});
 assert.equal((await import('../dist/game/visitor-appearance.js?previewReload')).currentAppearance().model,undefined);
+
+const {mintContact}=await import('../dist/game/mint-contact.js');
+const {paintedCheek}=await import('../dist/game/painted-sheep-contact.js');
+for(const side of [-1,1]){
+  for(const size of [.33,.8,1]){
+    const feet={x:200,y:200,s:100};
+    const animal={size,dir:-side,thirdSheepAppearance:true,isLamb:size<.5};
+    const point={...feet,x:feet.x+side*100*(size*1.05+.45)};
+    const a=mintContact(feet,point,animal,0),b=mintContact(feet,point,animal,.45);
+    assert(a.x>0&&a.x<.52&&a.y>0&&a.y<.56);
+    assert.notEqual(a.y,b.y);
+    if(!animal.isLamb){
+      const cheek=paintedCheek(animal,0);
+      assert(Math.abs(a.x*211*side+feet.x-point.x-cheek.x*100*size)<.001);
+      assert(Math.abs(feet.y-a.y*211-point.y-cheek.y*100*size)<.001);
+    }
+  }
+}
+assert.equal(mintContact(null,null,null,0),null);

@@ -19,9 +19,12 @@ async function loadTripo(){
     return false;
   }finally{clearTimeout(timer);}
 }
-export function drawTripo(ctx,feet,pose,walking,time){
+export function drawTripo(ctx,feet,pose,walking,time,pet){
   if(!feet)return false;
   if(!painter){ensureTripo();return false;}
-  painter(ctx,feet,pose,walking,time);
+  painter(ctx,feet,pose,walking,time,pet);
   return true;
+}
+export function paintTripoHand(ctx,feet,time){
+  painter?.foreground(ctx,feet,time);
 }
