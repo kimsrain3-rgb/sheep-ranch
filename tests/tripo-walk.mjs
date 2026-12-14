@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Vector3,Quaternion} from 'three';
 import {resolveAppearance,applyAppearance,currentAppearance} from '../dist/game/visitor-appearance.js';
-assert.equal(currentAppearance().model,undefined);
+assert.equal(currentAppearance().model,'tripo');
 assert.equal(resolveAppearance({id:'straw',model:'tripo'}).model,undefined);
 assert.equal(resolveAppearance({id:'mint',model:'3d'}).model,'3d');
 const saved=new Map();
@@ -12,6 +12,7 @@ const restored=(await import('../dist/game/visitor-appearance.js?reload')).curre
 assert.deepEqual([restored.model,restored.hat,restored.bag],['tripo',true,true]);
 assert.ok(applyAppearance({id:'mint',model:'2d'}));
 assert.equal(currentAppearance().model,undefined);
+assert.equal((await import('../dist/game/visitor-appearance.js?reload2D')).currentAppearance().model,undefined);
 const b=readFileSync(new URL('../dist/assets/mint-tripo.glb',import.meta.url));
 const n=b.readUInt32LE(12);
 const g=JSON.parse(b.toString('utf8',20,20+n));
@@ -27,7 +28,7 @@ for(let i=0;i<acc.count;i++){
   const point=new Vector3(...[0,4,8].map(offset=>b.readFloatLE(start+offset)));
   assert(Math.abs(point.applyQuaternion(q).x)<.0001,'walk must not add forward travel');
 }
-console.log('Mint preview is opt-in and both legs move without root drift.');
+console.log('Mint 3D is the default and both legs move without root drift.');
 globalThis.location={search:'?mint=tripo'};
 const preview=await import('../dist/game/visitor-appearance.js?preview');
 assert.equal(preview.currentAppearance().model,'tripo');

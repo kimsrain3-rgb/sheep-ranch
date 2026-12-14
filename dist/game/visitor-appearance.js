@@ -30,7 +30,7 @@ export function resolveAppearance(value) {
 function readAppearance() {
   let saved;
   try { saved=JSON.parse(localStorage.getItem(appearanceKey)); } catch {}
-  return resolveAppearance(saved??(preview?{id:'mint',model:'tripo'}:undefined));
+  return resolveAppearance(saved??{id:'mint',model:'tripo'});
 }
 let active = readAppearance();
 export function currentAppearance() { return active; }
