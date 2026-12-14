@@ -42,8 +42,6 @@ export async function createTripoPainter(){
     ctx.fillStyle='#2e482d30';ctx.beginPath();ctx.ellipse(0,.025,.46,.11,0,0,Math.PI*2);ctx.fill();
     const height=2.11;
     ctx.drawImage(frame,-.44*height,-1.06*height,.88*height,1.12*height);
-    ctx.fillStyle='#344a38c9';ctx.beginPath();ctx.roundRect(-.22,-2.39,.44,.22,.05);ctx.fill();
-    ctx.fillStyle='#fff8e6';ctx.font='.16px sans-serif';ctx.textAlign='center';ctx.fillText('나',0,-2.23);
     ctx.restore();
   };
 }

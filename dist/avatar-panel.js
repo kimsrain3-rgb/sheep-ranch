@@ -3,6 +3,17 @@ import {drawVisitor} from './visitor.js?v=limb-light-1';
 import {ensureMintModel,mintModelReady} from './render/mint-model.js';
 import {onMintArtLoaded} from './render/mint-visitor.js';
 
+import {ensureTripo,tripoReady} from './render/tripo-model.js';
+
+if(currentAppearance().model==='tripo'){
+  const cover=document.createElement('div');
+  cover.setAttribute('role','status');
+  cover.textContent='민트 3D를 준비하고 있어요…';
+  cover.style.cssText='position:fixed;inset:0;z-index:101;display:grid;place-items:center;background:#f1edda;color:#40563d';
+  document.body.append(cover);
+  ensureTripo().finally(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>cover.remove())));
+}
+
 const byId=id=>document.getElementById(id);
 const panel=byId('avatar-panel'), opener=byId('avatar-open');
 let draft;
@@ -35,14 +46,22 @@ function refresh(){
   byId('avatar-outfit').closest('fieldset').hidden=mint;
   byId('mint-accessories').hidden=!mint;
   byId('mint-model').hidden=!mint;
-  const wants3D=mint&&draft.model==='3d';
-  for(const radio of byId('mint-model').querySelectorAll('input')) radio.checked=radio.value===(wants3D?'3d':'2d');
-  byId('mint-model-status').textContent=wants3D&&!mintModelReady()?'3D 캐릭터를 불러오는 중…':'';
-  if(wants3D&&!mintModelReady()) ensureMintModel().then(ready=>{
-    if(!panel.open||draft.model!=='3d')return;
-    if(ready)refresh();
-    else byId('mint-model-status').textContent='이 기기에서는 손그림으로 표시돼요.';
-  });
+  const model=mint&&draft.model;
+  const tripo=model==='tripo';
+  const ready=tripo?tripoReady:mintModelReady;
+  const load=tripo?ensureTripo:ensureMintModel;
+  for(const radio of byId('mint-model').querySelectorAll('input')) radio.checked=radio.value===(model||'2d');
+  const status=byId('mint-model-status');
+  status.textContent=tripo?'서거나 걸을 때 민트 3D가 보여요. 앉기와 돌봄은 손그림으로 표현해요.':'';
+  byId('avatar-apply').disabled=!!model&&!ready();
+  if(model&&!ready()){
+    status.textContent='3D 캐릭터를 불러오는 중…';
+    load().then(loaded=>{
+      if(!panel.open||draft.model!==model)return;
+      if(loaded)refresh();
+      else status.textContent='3D를 불러오지 못했어요. 다른 모습을 선택해 주세요.';
+    });
+  }
   for(const key of ['hat','bag']) byId('mint-'+key).checked=!!draft[key];
   for(const {input,key,value,canvas} of controls){
     input.checked=draft[key]===value;

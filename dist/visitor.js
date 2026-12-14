@@ -1,11 +1,11 @@
-import {previewWalk} from './render/tripo-preview.js';
+import {drawTripo} from './render/tripo-model.js';
 import {visitorIdle} from './game/visitor-idle.js';
 import {drawLimb,drawHand,trouserColor} from './render/visitor-limbs.js';
 import { currentAppearance } from './game/visitor-appearance.js';
 import { drawVisitorHead, drawVisitorClothes } from './render/visitor-look.js';
 import {gaitLegs,armSwing} from './game/gait.js';
 import {drawMintModel} from './render/mint-model.js';
-import {drawMintVisitor} from './render/mint-visitor.js';
+import {drawMintVisitor,drawMintAccessories} from './render/mint-visitor.js';
 import {drawKneelingVisitor} from './render/milk-pose.js?v=limb-light-1';
 // World heading is resolved relative to the orbit camera, including while standing.
 export function visitorPose(dx=0,dz=1,yaw=0){
@@ -14,7 +14,10 @@ export function visitorPose(dx=0,dz=1,yaw=0){
  return ['front','front-right','right','back-right','back','back-left','left','front-left'][sector];
 }
 export function drawVisitor(c,p,{time=0,seatedIdleTime,walking=false,seated=false,feeding=false,reaching=false,petting=false,milking=false,lambSize=.33,pose='back',appearance=currentAppearance(),label=true}={}){
- if(!seated&&!feeding&&!reaching&&!petting&&!milking&&previewWalk(c,p,pose,walking,time,label))return;
+ if(appearance.model==='tripo'&&!seated&&!feeding&&!reaching&&!petting&&!milking&&drawTripo(c,p,pose,walking,time)){
+   drawMintAccessories(c,p,{pose,appearance,label,time,walking});
+   return;
+ }
  const idle=!walking&&(!seated||seatedIdleTime!==undefined)&&!feeding&&!reaching&&!petting&&!milking?visitorIdle(seated?seatedIdleTime:time):null;
  if(appearance.model==='3d' && drawMintModel(c,p,{time,walking,seated,feeding,reaching,petting,milking,lambSize,pose,appearance,label,idle}))return;
  if(appearance.id==='mint' && drawMintVisitor(c,p,{time,walking,seated,feeding,reaching,petting,milking,lambSize,pose,appearance,label,idle}))return;

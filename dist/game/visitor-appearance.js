@@ -16,19 +16,21 @@ export const outfitColors = {
   navy:['남색','#53677e','#3b5068','#8995a0'],
   clay:['벽돌색','#bd806a','#975f50','#cea18b']
 };
-export const appearanceKey = 'wind-sheep-meadow.visitor-look.v1';
+const preview=typeof location!=='undefined'&&new URLSearchParams(location.search).get('mint')==='tripo';
+export const appearanceKey = preview?'wind-sheep-meadow.mint-preview.v1':'wind-sheep-meadow.visitor-look.v1';
 export function resolveAppearance(value) {
   const preset = presets.find(p => p.id === value?.id) || presets[0];
   const hair = Object.hasOwn(hairColors, value?.hair) ? value.hair : preset.hair;
   const outfit = Object.hasOwn(outfitColors, value?.outfit) ? value.outfit : preset.outfit;
   const [,coat,shade,sleeve] = outfitColors[outfit];
-  if (preset.id==='mint') return {...preset,...(value?.model==='3d'?{model:'3d'}:{}),hairColor:'#58483f',coat:outfitColors.mint[1],
+  if (preset.id==='mint') return {...preset,...(['3d','tripo'].includes(value?.model)?{model:value.model}:{}),hairColor:'#58483f',coat:outfitColors.mint[1],
     shade:outfitColors.mint[2],sleeve:outfitColors.mint[3],hat:value?.hat===true,bag:value?.bag===true};
   return {id:preset.id,hair,outfit,hairColor:hairColors[hair][1],coat,shade,sleeve};
 }
 function readAppearance() {
-  try { return resolveAppearance(JSON.parse(localStorage.getItem(appearanceKey))); }
-  catch { return resolveAppearance(); }
+  let saved;
+  try { saved=JSON.parse(localStorage.getItem(appearanceKey)); } catch {}
+  return resolveAppearance(saved??(preview?{id:'mint',model:'tripo'}:undefined));
 }
 let active = readAppearance();
 export function currentAppearance() { return active; }

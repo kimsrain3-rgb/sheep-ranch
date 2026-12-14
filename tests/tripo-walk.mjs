@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Vector3,Quaternion} from 'three';
-import {previewWalk} from '../dist/render/tripo-preview.js';
-assert.equal(previewWalk(null,{},'front',true,1,true),false);
+import {resolveAppearance,applyAppearance,currentAppearance} from '../dist/game/visitor-appearance.js';
+assert.equal(currentAppearance().model,undefined);
+assert.equal(resolveAppearance({id:'straw',model:'tripo'}).model,undefined);
+assert.equal(resolveAppearance({id:'mint',model:'3d'}).model,'3d');
+const saved=new Map();
+globalThis.localStorage={setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)};
+assert.ok(applyAppearance({id:'mint',model:'tripo',hat:true,bag:true}));
+const restored=(await import('../dist/game/visitor-appearance.js?reload')).currentAppearance();
+assert.deepEqual([restored.model,restored.hat,restored.bag],['tripo',true,true]);
+assert.ok(applyAppearance({id:'mint',model:'2d'}));
+assert.equal(currentAppearance().model,undefined);
 const b=readFileSync(new URL('../dist/assets/mint-tripo.glb',import.meta.url));
 const n=b.readUInt32LE(12);
 const g=JSON.parse(b.toString('utf8',20,20+n));
@@ -19,3 +28,9 @@ for(let i=0;i<acc.count;i++){
   assert(Math.abs(point.applyQuaternion(q).x)<.0001,'walk must not add forward travel');
 }
 console.log('Mint preview is opt-in and both legs move without root drift.');
+globalThis.location={search:'?mint=tripo'};
+const preview=await import('../dist/game/visitor-appearance.js?preview');
+assert.equal(preview.currentAppearance().model,'tripo');
+assert.notEqual(preview.appearanceKey,"wind-sheep-meadow.visitor-look.v1");
+preview.applyAppearance({id:'mint',model:'2d'});
+assert.equal((await import('../dist/game/visitor-appearance.js?previewReload')).currentAppearance().model,undefined);

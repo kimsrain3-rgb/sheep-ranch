@@ -40,7 +40,7 @@ export function mintWalkFrame(time,pose='front'){
   const frames=pose==='front'?WALKING_FRAMES.front:WALKING_FRAMES.other;
   return frames[Math.floor(Math.max(0,time)*WALK_CYCLES_PER_SECOND*frames.length)%frames.length];
 }
-function drawMintAccessories(c,p,{pose,appearance,label,time=0,walking=false}){
+export function drawMintAccessories(c,p,{pose,appearance,label,time=0,walking=false}){
   if(!appearance.hat&&!appearance.bag&&!label)return;
   const view=directions.indexOf(pose),side=Math.sin(view*Math.PI/4);
   c.save();c.translate(p.x,p.y);c.scale(p.s*pixelScale,p.s*pixelScale);c.translate(-80,-224);
