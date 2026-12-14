@@ -121,7 +121,7 @@ export const lab={
   count(choice,kind){
     if(kind!=='tram-track'&&kind!=='tram-platform'&&kind!=='tram')this.stats[choice.flat?'flat':choice.low?'low':'full']++;
   },
-  paint(c,choice,kind,crop,basis,options,renderer,project,w,h){
+  paint(c,choice,kind,crop,basis,options,renderer,project,w,h,submitWorkshop){
     const m=choice.model;
     // Keep just one real snapshot per building. Use unclipped bounds at screen edges.
     const points=m.corners.map(p=>project(...p)).filter(Boolean);
@@ -129,9 +129,13 @@ export const lab={
     const x=Math.floor(Math.min(...xs))-1,y=Math.floor(Math.min(...ys))-1;
     const width=Math.ceil(Math.max(...xs))-x+1,height=Math.ceil(Math.max(...ys))-y+1;
     if(width<=0||height<=0||width>w||height>h)return null;
-    const key=[choice.angle,Math.round(basis.sp*8),Math.floor(Math.log2(width)*1.5),options.night,options.snow].join('/');
+    // Pixel rounding belongs only to the source canvas. Keep the doorway fixed
+    // in world space while the saved view is reused at different distances.
+    const foot=submitWorkshop&&project(m.origin.x,m.origin.z,0);
+    const span=Math.max(...xs)-Math.min(...xs);
+    const key=[!!foot,choice.angle,Math.round(basis.sp*8),Math.floor(Math.log2(foot?span:width)*1.5),options.night,options.snow].join('/');
     let item=pictures.get(m);
-    if(item?.key!==key){
+    if(item?.key!==key||(foot&&(item.canvas.width>w||item.canvas.height>h))){
       const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
       const ctx=canvas.getContext('2d'),rect={x,y,w:width,h:height};
       ctx.translate(-x,-y);
@@ -144,7 +148,11 @@ export const lab={
         }
         else renderer.drawSoftware(ctx,m,project,basis,options);
       }
-      item={key,canvas};pictures.set(m,item);
+      item={key,canvas,span,dx:foot&&foot.x-x,dy:foot&&foot.y-y};pictures.set(m,item);
+    }
+    if(foot&&item.span>0){
+      const scale=span/item.span;
+      return submitWorkshop(item.canvas,foot.x-item.dx*scale,foot.y-item.dy*scale,scale);
     }
     renderer.drawShadow(c,m,project,basis);
     c.drawImage(item.canvas,x,y,width,height);
