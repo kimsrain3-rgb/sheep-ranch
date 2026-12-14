@@ -87,3 +87,35 @@ for(const time of [.2,.65,3,8]){
     if(actor.rabbit && actor.hop>0)assert.ok(actor.shadowOpacity<1);
   }
 }
+
+// A redirected fox texture must not terminate the frame during camera rotation.
+for(const failure of ['none','cors','readback']){
+  const {addForestLayers:forest}=await import('../dist/render/fir-grove.js?test='+failure);
+  const images=[],draws=[];
+  let reads=0;
+  globalThis.Image=class {
+    constructor(){images.push(this);this.complete=true;this.naturalWidth=4;this.naturalHeight=5;this.width=4;this.height=5;}
+    set src(url){this.requestMode=this.crossOrigin;}
+  };
+  const ink={drawImage(){},getImageData(){
+    reads++;
+    if(failure==='readback')throw new DOMException('blocked','SecurityError');
+    return {data:new Uint8ClampedArray([255,0,0,255])};
+  },putImageData(p){assert(p.data[0]<255&&p.data[1]>0)}};
+  globalThis.document={createElement:()=>({getContext:()=>ink})};
+  const ctx={save(){},restore(){},translate(){},scale(){},drawImage(img){draws.push(img)}};
+  const layers=[];
+  forest(layers,ctx,ground,960,640,1,0);
+  const fox=layers.find(a=>a.fox);
+  if(failure==='cors'){
+    const Original=Image;
+    globalThis.Image=class extends Original {constructor(){super();this.complete=images.length>1;}};
+    fox.draw();images[0].onerror();
+  }
+  fox.draw();fox.draw();
+  assert.equal(images[0].requestMode,'anonymous');
+  assert.equal(reads,failure==='cors'?0:1);
+  assert.equal(draws.length,2);
+  if(failure!=='none')assert.equal(draws[0],images.at(-1));
+  delete globalThis.Image;delete globalThis.document;
+}

@@ -134,7 +134,16 @@ let foxImage,foxSheet;
 function drawFox(c,p,a,yaw){
   if(!foxImage){
     foxImage=new Image();
-    foxImage.src=new URL('../assets/forest-fox-walk.webp',import.meta.url).href;
+    // Preview hosts may redirect the atlas to a different origin.
+    const src=new URL('../assets/forest-fox-walk.webp',import.meta.url).href;
+    foxImage.crossOrigin='anonymous';
+    foxImage.onerror=()=>{
+      // A host without CORS can still display the original artwork.
+      foxImage=new Image();
+      foxSheet=foxImage;
+      foxImage.src=src;
+    };
+    foxImage.src=src;
   }
   if(!foxImage.complete||!foxImage.naturalWidth)return;
   if(!foxSheet){
@@ -144,13 +153,19 @@ function drawFox(c,p,a,yaw){
     foxSheet.height=foxImage.naturalHeight;
     const ctx=foxSheet.getContext('2d');
     ctx.drawImage(foxImage,0,0);
-    const pixels=ctx.getImageData(0,0,foxSheet.width,foxSheet.height);
-    const rgb=pixels.data;
-    for(let i=0;i<rgb.length;i+=4){
-      const gray=.2126*rgb[i]+.7152*rgb[i+1]+.0722*rgb[i+2];
-      for(let k=i;k<i+3;k++)rgb[k]=gray+.75*(rgb[k]-gray);
+    try{
+      const pixels=ctx.getImageData(0,0,foxSheet.width,foxSheet.height);
+      const rgb=pixels.data;
+      for(let i=0;i<rgb.length;i+=4){
+        const gray=.2126*rgb[i]+.7152*rgb[i+1]+.0722*rgb[i+2];
+        for(let k=i;k<i+3;k++)rgb[k]=gray+.75*(rgb[k]-gray);
+      }
+      ctx.putImageData(pixels,0,0);
+    }catch(error){
+      // Tint is optional. Keep the unmodified frame if readback is blocked.
+      if(error.name!=='SecurityError')throw error;
+      foxSheet=foxImage;
     }
-    ctx.putImageData(pixels,0,0);
   }
   const frameWidth=foxSheet.width/4,frameHeight=foxSheet.height/5;
   const width = 1.5 * p.s, height = width * frameHeight / frameWidth;
