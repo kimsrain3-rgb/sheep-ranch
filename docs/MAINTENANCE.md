@@ -722,3 +722,10 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - dist/compare/lod.js 및 dist/c1/outdoor.js에서 공방 이미지 원본과 화면 좌표 분리. 문 앞 지면을 기준으로 GPU에서 소수점 위치와 크기를 유지. 민트 자유 플레이 및 C-1 비교판 공통 경로, main 일반 플레이 변경 없음. docs/REGRESSIONS.md 및 tests/workshop-anchor.mjs 추가.
 - npm test 46건, C-1 및 패널 검사 통과. 601개 왕복 좌표 검사. 360×593 동일 접근 경로 165프레임에서 문 앞 최대 투영 오차 계산값 1.38→0.01px 미만. 이전판 로컬 재생, 새 고정 주소 Chromium 390×844 DPR2 터치 회전 5회·걷기 C-1 확인. 정적 링크 목동 상태 API 기존 404.
 - Chromium SwiftShader 360×593 DPR2 동일 경로 각 1회. 첫 30초 16.39→15.54 FPS, 60ms 초과 37.7→50%, 배율 둘 다 1.75→1. 이후 배율 1 공방 접근 12.72→13.09, 회전 20.50→20.83, 숲 10.86→9.29 FPS. 이동 평균 14.35→14.19 FPS, 60ms 초과 60→59.9%. 최근 30개 패널 평균 CPU 갱신 2.5→2.5, 그리기 24.5→25.7, 기타 3.4→3.8ms. 다른 검사 동시 실행 영향 가능. 30 FPS 미달, 실폰 체감과 재방문 반복은 미검수.
+
+### 2026-12-14 — 뜨개공방 중거리 전환 보완
+
+- 실폰에서 한 차례 튐 재보고. /workspace/scratch/0eb315f595db/ranch preview/mint-continuous-workshop 기준 1eb9567d33bf63b5697bcd7ef533cbde8411602c. [이전](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/435a7e12a61922dcd9bd9ed48628574955362e63/dist/index.html?mint=tripo&perf=1) 435a7e12a61922dcd9bd9ed48628574955362e63 → [수정](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/6723a68a54c33d2fab1a925335dacf3db36e5cb4/dist/index.html?mint=tripo&perf=1) 6723a68a54c33d2fab1a925335dacf3db36e5cb4. 로컬 수정·GitHub 푸시, main 및 본게임 미배포.
+- dist/c1/outdoor.js 및 dist/compare/lod.js에서 C-1 야외 공방 사진 교체와 3D 전환을 제거하고 보이는 동안 동일 모델 사용. 민트 자유 플레이와 비교판 C 공통, 화면 밖 제외 유지. docs/REGRESSIONS.md와 tests/workshop-anchor.mjs 보강. npm test 46건과 C-1 검사 통과.
+- 로컬 Chromium 488×668 접근 133프레임 전부 같은 3D 모델, 사진 0회. 새 고정 링크 390×844 DPR2 회전·이동 C-1 확인. 목동 상태 API 기존 404. 실폰 재검수 필요.
+- SwiftShader 360×593 DPR2 기존 및 수정 각 1회. 첫 30초 15.65→11.77 FPS, 60ms 초과 49.5→98.9%, 배율 1.75→1. 이후 배율 1 공방 접근 15.18→10.32, 회전 18.80→18.33, 숲 11.55→7.28, 이동 평균 15.19→11.69 FPS, 60ms 초과 60.3→70.6%. 마지막 30개 패널 CPU 갱신 2.3→2.8, 그리기 22.5→27.0, 기타 3.3→4.1ms. 동시 검사 영향 가능. 30 FPS 미달, 원거리 3D 비용 및 실폰 반복 속도 확인 필요.
