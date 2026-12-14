@@ -744,3 +744,10 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - dist/render/tripo-idle.js 및 tripo-painter.js에서 서 있을 때만 허리·머리·양팔 관절을 움직여 호흡, 체중 이동, 좌우 시선과 눈 깜빡임을 표현. 12Hz 샘플 재사용 및 동작 전환 시 기본 자세 복구. 공방과 야외 C-1 유지. 일반 게임과 비교판 변경 없음.
 - tests/tripo-idle.mjs 추가. npm test 48건 및 tripo-walk, ranch-c1 통과. 앞·뒤 모습과 15초 실제 모델 대기 애니메이션 확인. 새 고정 링크 Chromium 터치 모의 390×844 DPR2 준비 화면 없음, 카메라 회전·걷기 C-1 확인. 정적 사이트 목동 상태 404 기존. 실폰 미검수.
 - SwiftShader 360×593 DPR2 동일 경로 각 1회. C-1 활성화 뒤 첫 30초 정지 10.87→9.59 FPS, 60ms 초과 모두 100%, 배율 1.75→1. 배율 1 공방 접근 10.45→11.83, 회전 19.44→19.38, 숲 9.84→9.74 FPS. 이동 평균 12.79→13.32 FPS, 60ms 초과 68.5→67.1%. 마지막 30개 패널 평균 CPU 갱신 2.3→2.3, 그리기 24.7→25.5, 기타 3.5→3.8ms. 동시 검사 영향 가능. 정지 속도 저하, 30 FPS 미달. 실폰 반복 측정 필요.
+
+### 2026-12-14 — 민트 3D 및 C-1 본게임 통합
+
+- 작업 경로 /workspace/scratch/0eb315f595db/ranch. 요청은 민트 대기 동작까지 확인한 미리보기의 본게임 반영. [배포 전](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/505171b3b806ff7894d617f8a3e70c083baa8f21/dist/index.html) 505171b3b806ff7894d617f8a3e70c083baa8f21 → [배포 버전](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/4ff4832e91df210826af01a11332146d4958001e/dist/index.html) 4ff4832e91df210826af01a11332146d4958001e. [본게임](https://kimsrain3-rgb.github.io/sheep-ranch/?v=4ff4832e).
+- 승인한 미리보기 6a945913b153818f858ab76faaaedaaac7f29259 및 작업 기록 4ac179d0610b2262564f229b4e39870e44b0630b 기반. release/mint-dec14에서 dist/game/visitor-appearance.js 기본값만 변경, 기존 외형 저장값 보존. dist/index.html 모듈 캐시 갱신 및 tests/tripo-walk.mjs 재방문 검사. C-1 자유 플레이와 비교판 C, 공방 연속 3D, 민트 걷기·대기·열차·쓰다듬기, 준비 화면 제거 포함.
+- npm test 48건과 tripo-walk, ranch-c1, ranch-c1-panel 통과. 별도 검수 Chromium 390×844 DPR2 및 680×460에서 쿼리 없는 첫 실행, 2D·3D 저장 후 재방문, 정지·걷기·회전·양 교감·공방 출입·열차 복귀 확인. 입구·승차 위치 및 승차 시작은 테스트 설정. 하차 직후 시점에 따라 열차가 민트를 가리는 기존 현상 남음. 승인된 미리보기와 같은 렌더링 경로. 최종판 실제 휴대폰 성능 미검수.
+- main 4ff4832e91df210826af01a11332146d4958001e 첫 Pages 빌드가 tests/tripo-walk.mjs의 외부 three 모듈 참조로 중단. 게임에 동봉한 Three.js로 검사하도록 수정 후 재배포. 공개 결과는 작업 일지에서 확인.

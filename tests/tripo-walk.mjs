@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Vector3,Quaternion} from 'three';
+import {Vector3,Quaternion,Group} from '../dist/vendor/three/three.module.js';
 import {resolveAppearance,applyAppearance,currentAppearance} from '../dist/game/visitor-appearance.js';
 assert.equal(currentAppearance().model,'tripo');
 assert.equal(resolveAppearance({id:'straw',model:'tripo'}).model,undefined);
@@ -56,7 +56,6 @@ for(const side of [-1,1]){
 assert.equal(mintContact(null,null,null,0),null);
 
 const {trainSeat}=await import('../dist/render/tripo-seat.js');
-const {Group}=await import('three');
 const nodes=g.nodes.map(({name,rotation,translation})=>{
   const obj=new Group();obj.name=name;
   if(rotation)obj.quaternion.fromArray(rotation);
