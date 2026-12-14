@@ -714,3 +714,11 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - dist/index.html, app.js, c1/outdoor.js 등에서 2D·3D 민트 미리보기 야외에 C-1 연결. 건물 공통 렌더러와 거리별 정밀도 사용, 실내와 WebGL 불가 시 기존 경로 유지. 성능판에 C-1 야외 통합 CPU 시간 표시. tripo-pet.js와 tripo-painter.js에서 양털 위 손목 주변만 덧그리던 처리를 소매 전체와 손의 3D 위치에 맞춰 수정. 얼굴·등 쪽 확인.
 - npm test 45건, ranch-c1, ranch-c1-panel, tripo-walk, fir-grove 통과. 별도 Chromium 390×844 DPR2 터치 검수에서 메뉴 2D·3D 전환, 공방 출입, 열차 북극 왕복 후 야외 복귀·회전·보행 확인. 입구·역 위치와 승차 시작은 테스트로 설정. 하차 직후 각도에 따라 열차가 민트를 가림.
 - Chromium SwiftShader 360×593 DPR2, mint=tripo&perf=1 동일 모의 경로 1회씩. 첫 30초 15.12→13.26 FPS, 60ms 초과 43.9→93.5%, 배율 1.75→1 양쪽 동일. 이후 배율 1 공방 방향 16초 7.68→10.30, 회전 10초 12.18→16.66, 숲 10초 7.23→11.73 FPS. 이동·회전 전체 8.80→12.47 FPS, 60ms 초과 91.5→77.3%. 마지막 30개 계측판 평균 CPU 갱신 2.3→2.5, 그리기 88.5→28.9, 기타 20.6→4.6ms. GPU 총시간과 다름. 초기 성능 악화 조사 필요. 30 FPS 미달, 실폰·재방문 반복·장시간 메모리 검수 남음.
+
+### 2026-12-14 — 뜨개공방 중거리 흔들림 수정
+
+- preview/mint-steady-workshop 로컬 수정 및 GitHub 푸시. 커밋 고정 미리보기만 갱신, main·본게임 미배포.
+- /workspace/scratch/0eb315f595db/ranch 기준 preview/mint-c1-play e5e8598f83c0de416e8a4c6a1d17357a1f418c09. [이전 게임](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/2c72fcc75c485172dd1468ef522467d99fa89c32/dist/index.html?mint=tripo&perf=1) 2c72fcc75c485172dd1468ef522467d99fa89c32, [수정 게임](https://raw.githack.com/kimsrain3-rgb/sheep-ranch/435a7e12a61922dcd9bd9ed48628574955362e63/dist/index.html?mint=tripo&perf=1) 435a7e12a61922dcd9bd9ed48628574955362e63.
+- dist/compare/lod.js 및 dist/c1/outdoor.js에서 공방 이미지 원본과 화면 좌표 분리. 문 앞 지면을 기준으로 GPU에서 소수점 위치와 크기를 유지. 민트 자유 플레이 및 C-1 비교판 공통 경로, main 일반 플레이 변경 없음. docs/REGRESSIONS.md 및 tests/workshop-anchor.mjs 추가.
+- npm test 46건, C-1 및 패널 검사 통과. 601개 왕복 좌표 검사. 360×593 동일 접근 경로 165프레임에서 문 앞 최대 투영 오차 계산값 1.38→0.01px 미만. 이전판 로컬 재생, 새 고정 주소 Chromium 390×844 DPR2 터치 회전 5회·걷기 C-1 확인. 정적 링크 목동 상태 API 기존 404.
+- Chromium SwiftShader 360×593 DPR2 동일 경로 각 1회. 첫 30초 16.39→15.54 FPS, 60ms 초과 37.7→50%, 배율 둘 다 1.75→1. 이후 배율 1 공방 접근 12.72→13.09, 회전 20.50→20.83, 숲 10.86→9.29 FPS. 이동 평균 14.35→14.19 FPS, 60ms 초과 60→59.9%. 최근 30개 패널 평균 CPU 갱신 2.5→2.5, 그리기 24.5→25.7, 기타 3.4→3.8ms. 다른 검사 동시 실행 영향 가능. 30 FPS 미달, 실폰 체감과 재방문 반복은 미검수.
