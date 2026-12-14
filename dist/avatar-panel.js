@@ -5,14 +5,7 @@ import {onMintArtLoaded} from './render/mint-visitor.js';
 
 import {ensureTripo,tripoReady} from './render/tripo-model.js';
 
-if(currentAppearance().model==='tripo'){
-  const cover=document.createElement('div');
-  cover.setAttribute('role','status');
-  cover.textContent='민트 3D를 준비하고 있어요…';
-  cover.style.cssText='position:fixed;inset:0;z-index:101;display:grid;place-items:center;background:#f1edda;color:#40563d';
-  document.body.append(cover);
-  ensureTripo().finally(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>cover.remove())));
-}
+if(currentAppearance().model==='tripo')ensureTripo();
 
 const byId=id=>document.getElementById(id);
 const panel=byId('avatar-panel'), opener=byId('avatar-open');

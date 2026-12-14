@@ -1,3 +1,5 @@
+import {currentAppearance} from './game/visitor-appearance.js';
+import {ensureTripo} from './render/tripo-model.js';
 import {frameMeter} from './game/frame-meter.js?v=rail-meter-1';
 import {addCottonField} from './render/cotton-field.js';
 import {drawGroundShadow} from './render/ground-shadow.js';
@@ -29,7 +31,7 @@ import {MeadowTime} from './game/meadow-time.js?v=chosen-time-2';
 import {SheepBond} from './game/bond.js?v=night-barn';
 import {WeatherShelter} from './game/shelter.js?v=solid-buildings-2';
 import {LambPlay} from './game/lamb-play.js?v=solid-buildings-2';
-import {workshopEye,warmWorkshop,workshopReady,setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=mobile-buffer-1';
+import {workshopEye,warmWorkshop,workshopReady,setTramBoardingDoor,setTramDestination,pickLodgeStairs,clipRoomDoorway,drawBuilding3D,drawBarnRoom3D,drawFarmRoom3D,drawLodgeRoom3D,getBuildingOcclusionMeshes} from './render/buildings-three.js?v=rail-bounds-1';
 import {windmillStage,windmillStatus,windmillCountdown,windmillOpeningLabel} from './game/windmill-construction.js?v=countdown-1';
 import {drawWeather,drawFriendBadge} from './render/weather.js?v=night-barn';
 import {setupMeadowPanel} from './meadow-panel.js?v=chosen-time-2';
@@ -1810,11 +1812,17 @@ function prepareWorkshop(){
   return warmWorkshop().then(building=>{workshopError=!building;return building;});
 }
 if(typeof warmWorkshop==='function'&&typeof window!=='undefined'&&window.location?.protocol?.startsWith('http')){
-  const cover=$("workshop-loading");
+  const cover=$('ranch-loading');
   if(cover)cover.hidden=false;
-  const reveal=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(cover)cover.hidden=true;}));
-  const timeout=setTimeout(reveal,12000);
-  prepareWorkshop().then(reveal,reveal).finally(()=>clearTimeout(timeout));
+  // One cover for both parallel loads. Keep the existing independent timeouts.
+  const workshop=new Promise(resolve=>{
+    const timer=setTimeout(resolve,12000);
+    prepareWorkshop().then(resolve,resolve).finally(()=>clearTimeout(timer));
+  });
+  const mint=currentAppearance().model==='tripo'?ensureTripo():null;
+  Promise.allSettled([workshop,mint]).then(()=>{
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(cover)cover.hidden=true;}));
+  });
 }
 function goFarmRoom(kind){
   if(kind==='workshop'&&typeof workshopReady==='function'&&!workshopReady()){

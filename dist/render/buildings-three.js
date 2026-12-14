@@ -123,6 +123,25 @@ export function buildingScreenBounds(building,project,basis,W,H){
   return w>0&&h>0?{x,y,w,h,left,right,top,bottom}:null;
 }
 
+// The empty corner of the curved track's overall bounds often covers the
+// meadow. Bin complete triangles once, including sleepers across cell edges.
+function trackVisibility(faces){
+  const cells=new Map(),point=new THREE.Vector3();
+  for(const {points} of faces){
+    const [x,z]=points[0],key=Math.floor(x/4)+','+Math.floor(z/4);
+    if(!cells.has(key))cells.set(key,new THREE.Box3());
+    const box=cells.get(key);
+    for(const [x,z,y] of points)box.expandByPoint(point.set(x,y,-z));
+  }
+  const camera=new THREE.PerspectiveCamera(),matrix=new THREE.Matrix4(),frustum=new THREE.Frustum();
+  return (basis,w,h)=>{
+    syncBuildingCamera(camera,basis,{x:-2,y:-2,w:w+4,h:h+4});
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const box of cells.values())if(frustum.intersectsBox(box))return true;
+    return false;
+  };
+}
+
 export class BuildingRenderer{
   constructor({createCanvas=()=>globalThis.document?.createElement?.('canvas'),createRenderer=options=>new THREE.WebGLRenderer(options)}={}){
     this.createCanvas=createCanvas;this.createRenderer=createRenderer;
@@ -219,6 +238,7 @@ export class BuildingRenderer{
       ['tram-track',createTramTrack,{x:0,z:0}]
     ]){
       const building=prepareBuilding(create(),origin,true);
+      if(kind==='tram-track')building.trackVisible=trackVisibility(building.faces);
       building.model.visible=false;
       this.scene.add(building.model);
       this.buildings[kind]=building;
@@ -380,7 +400,8 @@ export class BuildingRenderer{
   draw(c,kind,project,view,W,H,options={}){
     if(kind==='tram-track')this.prepareRailway();
     const building=this.buildings[kind];if(!building)return null;
-    const basis=view.basis(W,H),crop=buildingScreenBounds(building,project,basis,W,H);if(!crop)return null;
+    const basis=view.basis(W,H),crop=buildingScreenBounds(building,project,basis,W,H);
+    if(!crop||(building.trackVisible&&!building.trackVisible(basis,W,H)))return null;
     if(kind==='workshop'){
       c.save();
       if(options.shadow!==false)this.drawShadow(c,building,project,basis);

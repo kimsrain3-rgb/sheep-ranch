@@ -130,5 +130,20 @@ for(const [width,height] of [[1280,800],[390,844],[844,390]])for(const yaw of [.
     assert.ok(bounds&&bounds.w>0&&bounds.h>0&&fills>before,part+' has visible projected faces');
   }
 }
+// Looking toward the workshop, the curve's empty corner reaches the screen.
+const rail=renderer.buildings['tram-track'];
+const meadow=new MeadowView();
+meadow.target.z=8;
+assert.equal(rail.trackVisible(meadow.basis(360,593),360,593),false);
+for(const [w,h] of [[360,593],[844,390]]){
+  for(let step=0;step<72;step++){
+    meadow.yaw=step*Math.PI/36;
+    if(rail.trackVisible(meadow.basis(w,h),w,h))continue;
+    for(const face of rail.faces){
+      const p=meadow.project(...face.points[0],w,h);
+      assert(!p||p.x<0||p.x>w||p.y<0||p.y>h,'visible track cannot be culled');
+    }
+  }
+}
 renderer.dispose();
 console.log('Tram station and cabin: shelter access and perimeter, open sightlines, clear aisle, P01 curve, rail contact and desktop/phone projection passed.');
