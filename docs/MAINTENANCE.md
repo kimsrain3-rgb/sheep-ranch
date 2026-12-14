@@ -657,3 +657,11 @@ main ffd3c97 기준. dist/app.js에서 북극행 승차 시 미리 읽고 render
 - 본게임 기준 87cb1107323853e13ec6e742540a8c83c68f3533 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/87cb1107323853e13ec6e742540a8c83c68f3533/dist/index.html
 - 이전 비교판 b57a7c399d757dee574625b494b69a1d92975179
 - 적용 후 669da60bbc14b1ae69fb730bff8d701e6ef33e1d https://raw.githack.com/kimsrain3-rgb/sheep-ranch/669da60bbc14b1ae69fb730bff8d701e6ef33e1d/dist/index.html?mint=tripo
+
+### 2026-12-14 — 민트 3D 소매·머리 색 보정과 눈 깜빡임·양 쓰다듬기
+
+- 로컬 수정 및 GitHub preview/mint-pet-clean 저장. 비공개 민트 미리보기만 갱신, 본게임 미배포. GLB는 그대로 두고 게임 재질에서 갈색 소매 띠와 머리 명암을 완화. 눈 감기와 양 쓰다듬기를 3D로 구현. 앉기·먹이 주기는 손그림 유지.
+- 기준 main 87cb110, 이전 1cb2f0a159c71b429202b7d26dd4cb58c97ad630 https://raw.githack.com/kimsrain3-rgb/sheep-ranch/1cb2f0a159c71b429202b7d26dd4cb58c97ad630/dist/index.html?mint=tripo
+- 이후 837637f4049922d4e035c47184b2fc4dc184421c https://raw.githack.com/kimsrain3-rgb/sheep-ranch/837637f4049922d4e035c47184b2fc4dc184421c/dist/index.html?mint=tripo
+- dist/app.js, index.html, avatar-panel.js, visitor.js, game/mint-contact.js, render/interactions.js와 tripo 관련 모듈, tests/tripo-walk.mjs. 양의 볼 위치에 맞춰 3D 팔과 손을 배치하고 양이 앞에 있으면 같은 프레임의 손을 다시 표시.
+- npm test 45개 통과. 마지막 손 가림 보정 후 접촉·외형 관련 검사 재통과. Chromium 680×460 별도 검수에서 성체 두 마리 클릭 후 볼·엉덩이 접촉과 복귀 확인. 방향별 머리, 눈, 양쪽 새끼 양은 렌더링 검사. 실폰·장시간 성능·새끼 양 실제 클릭은 미검수. 외부 고정 링크 게임 실행 미확인. 비공개 미리보기 https://mint-ranch-preview.kimsrain3.chatgpt.site 버전 appgver_07c2b145b1c08191892c56f907e4a4ec.
